@@ -114,9 +114,14 @@ public class CheckOrderService {
         // 锁定盘点范围内的库存，避免盘点期间被出库
         List<CheckOrderDetail> savedDetails = checkOrderDetailMapper.selectList(
             Wrappers.<CheckOrderDetail>lambdaQuery().eq(CheckOrderDetail::getOrderId, add.getId()));
+        java.util.Map<Long, BigDecimal> lockMap = new java.util.HashMap<>();
         for (CheckOrderDetail detail : savedDetails) {
-            inventoryService.lock(detail.getInventoryId(), detail.getQuantity());
+            if (detail.getInventoryId() == null || detail.getQuantity() == null) {
+                continue;
+            }
+            lockMap.merge(detail.getInventoryId(), detail.getQuantity(), BigDecimal::max);
         }
+        lockMap.forEach((inventoryId, quantity) -> inventoryService.lockUpTo(inventoryId, quantity));
     }
 
     /**
@@ -163,8 +168,11 @@ public class CheckOrderService {
         checkOrderDetailService.saveDetails(detailList);
     }
 
+    @Transactional
     public void deleteById(Long id) {
         validateIdBeforeDelete(id);
+        checkOrderDetailMapper.delete(Wrappers.<CheckOrderDetail>lambdaQuery()
+            .eq(CheckOrderDetail::getOrderId, id));
         checkOrderMapper.deleteById(id);
     }
 
@@ -181,7 +189,10 @@ public class CheckOrderService {
     /**
      * 批量删除库存盘点单据
      */
+    @Transactional
     public void deleteByIds(Collection<Long> ids) {
+        checkOrderDetailMapper.delete(Wrappers.<CheckOrderDetail>lambdaQuery()
+            .in(CheckOrderDetail::getOrderId, ids));
         checkOrderMapper.deleteBatchIds(ids);
     }
 

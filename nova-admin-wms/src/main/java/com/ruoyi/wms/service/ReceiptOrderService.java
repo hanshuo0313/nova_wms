@@ -431,8 +431,11 @@ public class ReceiptOrderService {
     /**
      * 删除入库单
      */
+    @Transactional
     public void deleteById(Long id) {
         validateIdBeforeDelete(id);
+        receiptOrderDetailMapper.delete(Wrappers.<ReceiptOrderDetail>lambdaQuery()
+            .eq(ReceiptOrderDetail::getOrderId, id));
         receiptOrderMapper.deleteById(id);
     }
 
@@ -447,7 +450,10 @@ public class ReceiptOrderService {
     /**
      * 批量删除入库单
      */
+    @Transactional
     public void deleteByIds(Collection<Long> ids) {
+        receiptOrderDetailMapper.delete(Wrappers.<ReceiptOrderDetail>lambdaQuery()
+            .in(ReceiptOrderDetail::getOrderId, ids));
         receiptOrderMapper.deleteBatchIds(ids);
     }
 

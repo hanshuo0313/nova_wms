@@ -129,7 +129,8 @@ public class InventoryService extends ServiceImpl<InventoryMapper, Inventory> {
      * 库存查询（含供应商/分类/等级/型号/规格/动碰次数）
      */
     public TableDataInfo<InventoryVo> queryPageList(InventoryBo bo, PageQuery pageQuery) {
-        return TableDataInfo.build(inventoryMapper.queryPageList(pageQuery.build(), bo));
+        return TableDataInfo.build(inventoryMapper.queryPageList(pageQuery.build(), bo,
+            com.ruoyi.wms.utils.WarehouseScopeUtils.getWarehouseIds()));
     }
 
     /**
@@ -150,7 +151,8 @@ public class InventoryService extends ServiceImpl<InventoryMapper, Inventory> {
      * 不分页查询库存（盘点任务生成等场景）
      */
     public List<InventoryVo> queryAll(InventoryBo bo) {
-        return inventoryMapper.queryPageList(new Page<>(1, 20000), bo).getRecords();
+        return inventoryMapper.queryPageList(new Page<>(1, 20000), bo,
+            com.ruoyi.wms.utils.WarehouseScopeUtils.getWarehouseIds()).getRecords();
     }
 
     /**
@@ -399,9 +401,14 @@ public class InventoryService extends ServiceImpl<InventoryMapper, Inventory> {
      */
     @Transactional
     public List<Allocation> allocate(Long warehouseId, Long skuId, BigDecimal quantity) {
+        return allocate(warehouseId, skuId, quantity, null);
+    }
+
+    public List<Allocation> allocate(Long warehouseId, Long skuId, BigDecimal quantity, String stockCodePrefix) {
         List<Inventory> rows = inventoryMapper.selectList(Wrappers.<Inventory>lambdaQuery()
             .eq(Inventory::getWarehouseId, warehouseId)
             .eq(Inventory::getSkuId, skuId)
+            .likeRight(org.apache.commons.lang3.StringUtils.isNotBlank(stockCodePrefix), Inventory::getStockCode, stockCodePrefix)
             .gt(Inventory::getQuantity, BigDecimal.ZERO)
             .orderByAsc(Inventory::getStockCode)
             .last("for update"));
@@ -435,6 +442,23 @@ public class InventoryService extends ServiceImpl<InventoryMapper, Inventory> {
     /**
      * 锁定指定库存行
      */
+    public void lockUpTo(Long inventoryId, BigDecimal quantity) {
+        if (inventoryId == null || quantity == null || quantity.signum() <= 0) {
+            return;
+        }
+        Inventory row = inventoryMapper.selectById(inventoryId);
+        if (row == null || row.getQuantity() == null) {
+            return;
+        }
+        BigDecimal locked = row.getLockedQuantity() == null ? BigDecimal.ZERO : row.getLockedQuantity();
+        BigDecimal available = row.getQuantity().subtract(locked);
+        if (available.signum() <= 0) {
+            return;
+        }
+        row.setLockedQuantity(locked.add(available.min(quantity)));
+        inventoryMapper.updateById(row);
+    }
+
     public void lock(Long inventoryId, BigDecimal quantity) {
         if (inventoryId == null || quantity == null || quantity.signum() <= 0) {
             return;
@@ -549,9 +573,14 @@ public class InventoryService extends ServiceImpl<InventoryMapper, Inventory> {
      * 查询某仓库某 SKU 的可用库存（库存-锁定）合计
      */
     public BigDecimal availableQuantity(Long warehouseId, Long skuId) {
+        return availableQuantity(warehouseId, skuId, null);
+    }
+
+    public BigDecimal availableQuantity(Long warehouseId, Long skuId, String stockCodePrefix) {
         List<Inventory> list = inventoryMapper.selectList(Wrappers.<Inventory>lambdaQuery()
             .eq(warehouseId != null, Inventory::getWarehouseId, warehouseId)
-            .eq(skuId != null, Inventory::getSkuId, skuId));
+            .eq(skuId != null, Inventory::getSkuId, skuId)
+            .likeRight(org.apache.commons.lang3.StringUtils.isNotBlank(stockCodePrefix), Inventory::getStockCode, stockCodePrefix));
         BigDecimal total = BigDecimal.ZERO;
         for (Inventory row : list) {
             BigDecimal qty = row.getQuantity() == null ? BigDecimal.ZERO : row.getQuantity();

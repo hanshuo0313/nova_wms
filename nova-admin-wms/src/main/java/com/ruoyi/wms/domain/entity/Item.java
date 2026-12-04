@@ -69,6 +69,7 @@ public class Item extends BaseEntity {
      */
     private Long warehouseId;
 
+/**
      * 型号
      */
     private String itemModel;

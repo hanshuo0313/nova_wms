@@ -143,8 +143,11 @@ public class MovementOrderService {
      * 删除移库单
      * @param id
      */
+    @Transactional
     public void deleteById(Long id) {
         validateIdBeforeDelete(id);
+        movementOrderDetailMapper.delete(Wrappers.<MovementOrderDetail>lambdaQuery()
+            .eq(MovementOrderDetail::getOrderId, id));
         movementOrderMapper.deleteById(id);
     }
 
@@ -161,7 +164,10 @@ public class MovementOrderService {
     /**
      * 批量删除移库单
      */
+    @Transactional
     public void deleteByIds(Collection<Long> ids) {
+        movementOrderDetailMapper.delete(Wrappers.<MovementOrderDetail>lambdaQuery()
+            .in(MovementOrderDetail::getOrderId, ids));
         movementOrderMapper.deleteBatchIds(ids);
     }
 

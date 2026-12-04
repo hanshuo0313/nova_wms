@@ -28,7 +28,8 @@ public interface InventoryMapper extends BaseMapperPlus<Inventory, InventoryVo> 
     /**
      * 库存查询（含供应商、分类、等级、型号、规格、动碰次数、安全库存）
      */
-    Page<InventoryVo> queryPageList(Page<InventoryVo> page, @Param("bo") InventoryBo bo);
+    Page<InventoryVo> queryPageList(Page<InventoryVo> page, @Param("bo") InventoryBo bo,
+                                    @Param("warehouseScopeIds") java.util.Collection<Long> warehouseScopeIds);
 
     /**
      * 按仓库+SKU汇总库存（PAD 库存查询）

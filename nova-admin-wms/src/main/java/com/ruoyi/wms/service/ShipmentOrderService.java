@@ -169,11 +169,13 @@ public class ShipmentOrderService {
         List<ShipmentOrderDetail> lockedRows = new LinkedList<>();
         for (ShipmentOrderDetailVo detail : details) {
             BigDecimal plan = detail.getQuantity() == null ? BigDecimal.ZERO : detail.getQuantity();
-            BigDecimal available = inventoryService.availableQuantity(vo.getWarehouseId(), detail.getSkuId());
+            BigDecimal available = inventoryService.availableQuantity(vo.getWarehouseId(), detail.getSkuId(),
+                ServiceConstants.ShipmentType.RETURN.equals(vo.getShipmentType()) ? "return" : null);
             BigDecimal allocatable = available.min(plan);
             if (allocatable.signum() > 0) {
                 List<InventoryService.Allocation> allocations =
-                    inventoryService.allocate(vo.getWarehouseId(), detail.getSkuId(), allocatable);
+                    inventoryService.allocate(vo.getWarehouseId(), detail.getSkuId(), allocatable,
+                        ServiceConstants.ShipmentType.RETURN.equals(vo.getShipmentType()) ? "return" : null);
                 for (InventoryService.Allocation allocation : allocations) {
                     ShipmentOrderDetail row = new ShipmentOrderDetail();
                     row.setOrderId(id);
@@ -217,10 +219,18 @@ public class ShipmentOrderService {
             throw new BaseException("出库单已完成，不能取消");
         }
         for (ShipmentOrderDetailVo detail : vo.getDetails()) {
-            if (detail.getInventoryId() != null) {
-                BigDecimal operated = detail.getOperatedQuantity() == null ? BigDecimal.ZERO : detail.getOperatedQuantity();
-                BigDecimal remain = detail.getQuantity().subtract(operated);
-                inventoryService.releaseLock(detail.getInventoryId(), remain);
+            BigDecimal operated = detail.getOperatedQuantity() == null ? BigDecimal.ZERO : detail.getOperatedQuantity();
+            BigDecimal remain = detail.getQuantity().subtract(operated);
+            Long inventoryId = detail.getInventoryId();
+            if (inventoryId == null && detail.getStockCode() != null) {
+                List<Inventory> rows = inventoryService.list(Wrappers.<Inventory>lambdaQuery()
+                    .eq(Inventory::getWarehouseId, vo.getWarehouseId())
+                    .eq(Inventory::getSkuId, detail.getSkuId())
+                    .eq(Inventory::getStockCode, detail.getStockCode().trim()));
+                inventoryId = rows.isEmpty() ? null : rows.get(0).getId();
+            }
+            if (inventoryId != null) {
+                inventoryService.releaseLock(inventoryId, remain);
             }
         }
         shipmentOrderMapper.update(null, Wrappers.<ShipmentOrder>lambdaUpdate()
@@ -262,8 +272,11 @@ public class ShipmentOrderService {
     /**
      * 批量删除出库单
      */
+    @Transactional
     public void deleteById(Long id) {
         validateIdBeforeDelete(id);
+        shipmentOrderDetailMapper.delete(Wrappers.<ShipmentOrderDetail>lambdaQuery()
+            .eq(ShipmentOrderDetail::getOrderId, id));
         shipmentOrderMapper.deleteById(id);
     }
 
