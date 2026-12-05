@@ -1,6 +1,7 @@
 package com.ruoyi.wms.domain.vo;
 
 import com.alibaba.excel.annotation.ExcelIgnoreUnannotated;
+import com.alibaba.excel.annotation.ExcelProperty;
 import com.ruoyi.wms.domain.entity.ShipmentOrderDetail;
 import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
@@ -19,17 +20,19 @@ import lombok.EqualsAndHashCode;
 public class ShipmentOrderDetailVo extends BaseOrderDetailVo{
 
     /**
-     * 宸叉嫞閫夋暟閲忥紙鎿嶄綔鏁伴噺锛?
+     * 已拣选数量（操作数量）
      */
+    @ExcelProperty(value = "已拣选数量")
     private java.math.BigDecimal operatedQuantity;
 
     /**
      * 计划数量
      */
+    @ExcelProperty(value = "计划数量")
     private java.math.BigDecimal planQuantity;
 
     /**
-     * 閿佸畾搴撳瓨琛孖D
+     * 锁定库存行ID
      */
     private Long inventoryId;
 

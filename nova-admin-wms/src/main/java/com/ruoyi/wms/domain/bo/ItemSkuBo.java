@@ -20,94 +20,96 @@ public class ItemSkuBo extends BaseEntity {
     /**
      *
      */
-    @NotNull(message = "不能为空", groups = { EditGroup.class })
+    @NotNull(message = "涓嶈兘涓虹┖", groups = { EditGroup.class })
     private Long id;
 
     /**
-     * 规格名称
+     * 瑙勬牸鍚嶇О
      */
     private String skuName;
 
     /**
      *
      */
-    @NotNull(message = "不能为空", groups = { AddGroup.class, EditGroup.class })
+    @NotNull(message = "涓嶈兘涓虹┖", groups = { AddGroup.class, EditGroup.class })
     private Long itemId;
 
     /**
-     * 单位
+     * 鍗曚綅
      */
     private String unit;
 
     /**
-     * sku条码
+     * sku鏉＄爜
      */
     private String barcode;
 
     /**
-     * 编码
+     * 缂栫爜
      */
     private String skuCode;
 
+    private String spec;
+
     /**
-     * 长(cm)
+     * 闀?cm)
      */
     private BigDecimal length;
 
     /**
-     * 宽(cm)
+     * 瀹?cm)
      */
     private BigDecimal width;
 
     /**
-     * 高(cm)
+     * 楂?cm)
      */
     private BigDecimal height;
 
     /**
-     * 体积(cm³，长*宽*高，自动计算)
+     * 浣撶Н(cm鲁锛岄暱*瀹?楂橈紝鑷姩璁＄畻)
      */
     private BigDecimal volume;
 
     /**
-     * 毛重(kg)
+     * 姣涢噸(kg)
      */
     private BigDecimal grossWeight;
 
     /**
-     * 净重(kg)
+     * 鍑€閲?kg)
      */
     private BigDecimal netWeight;
 
     /**
-     * 成本价(元)
+     * 鎴愭湰浠?鍏?
      */
     private BigDecimal costPrice;
 
     /**
-     * 销售价(元)
+     * 閿€鍞环(鍏?
      */
     private BigDecimal sellingPrice;
 
     /**
-     * 商品名称
+     * 鍟嗗搧鍚嶇О
      */
     private String itemName;
 
     /**
-     * 商品编码
+     * 鍟嗗搧缂栫爜
      */
     private String itemCode;
 
     /**
-     * 商品分类
+     * 鍟嗗搧鍒嗙被
      */
     private String itemCategory;
 
     private Long itemBrand;
 
     /**
-     * 所属仓库
+     * 鎵€灞炰粨搴?
      */
     private Long warehouseId;
 }

@@ -63,6 +63,42 @@ public class MerchantVo implements Serializable {
     private String contactPerson;
 
     /**
+     * 手机号
+     */
+    @ExcelProperty(value = "手机号")
+    private String mobile;
+
+    /**
+     * 座机号
+     */
+    @ExcelProperty(value = "座机号")
+    private String tel;
+
+    /**
+     * Email
+     */
+    @ExcelProperty(value = "Email")
+    private String email;
+
+    /**
+     * 地址
+     */
+    @ExcelProperty(value = "地址")
+    private String address;
+
+    /**
+     * 开户行
+     */
+    @ExcelProperty(value = "开户行")
+    private String bankName;
+
+    /**
+     * 银行账户
+     */
+    @ExcelProperty(value = "银行账户")
+    private String bankAccount;
+
+    /**
      * 备注
      */
     @ExcelProperty(value = "备注")

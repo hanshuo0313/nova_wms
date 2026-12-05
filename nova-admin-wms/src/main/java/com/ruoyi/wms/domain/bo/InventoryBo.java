@@ -13,7 +13,7 @@ import lombok.EqualsAndHashCode;
 import java.math.BigDecimal;
 
 /**
- * 库存业务对象 wms_inventory
+ * 搴撳瓨涓氬姟瀵硅薄 wms_inventory
  *
  * @author zcc
  * @date 2024-07-19
@@ -27,40 +27,44 @@ public class InventoryBo extends BaseEntity {
     /**
      *
      */
-    @NotNull(message = "不能为空", groups = { EditGroup.class })
+    @NotNull(message = "涓嶈兘涓虹┖", groups = { EditGroup.class })
     private Long id;
 
     /**
-     * 规格ID
+     * 瑙勬牸ID
      */
-    @NotNull(message = "规格ID不能为空", groups = { AddGroup.class, EditGroup.class })
+    @NotNull(message = "瑙勬牸ID涓嶈兘涓虹┖", groups = { AddGroup.class, EditGroup.class })
     private Long skuId;
 
+    private Long purchaseOrderId;
+
     /**
-     * 所属仓库
+     * 鎵€灞炰粨搴?
      */
-    @NotNull(message = "所属仓库不能为空", groups = { AddGroup.class, EditGroup.class })
+    @NotNull(message = "鎵€灞炰粨搴撲笉鑳戒负绌?", groups = { AddGroup.class, EditGroup.class })
     private Long warehouseId;
 
     /**
-     * 库存
+     * 搴撳瓨
      */
-    @NotNull(message = "库存不能为空", groups = { AddGroup.class, EditGroup.class })
+    @NotNull(message = "搴撳瓨涓嶈兘涓虹┖", groups = { AddGroup.class, EditGroup.class })
     private BigDecimal quantity;
 
     /**
-     * 库位编号
+     * 搴撲綅缂栧彿
      */
-    @NotNull(message = "库位编号不能为空", groups = { AddGroup.class, EditGroup.class })
+    @NotNull(message = "搴撲綅缂栧彿涓嶈兘涓虹┖", groups = { AddGroup.class, EditGroup.class })
     private String stockCode;
 
+    private String batchNo;
+
     /**
-     * 备注
+     * 澶囨敞
      */
     private String remark;
 
     /**
-     * 最小数量
+     * 鏈€灏忔暟閲?
      */
     private BigDecimal minQuantity;
 
@@ -73,27 +77,27 @@ public class InventoryBo extends BaseEntity {
     private String unit;
 
     /**
-     * 供应商ID
+     * 渚涘簲鍟咺D
      */
     private Long supplierId;
 
     /**
-     * 等级
+     * 绛夌骇
      */
     private String itemLevel;
 
     /**
-     * 型号
+     * 鍨嬪彿
      */
     private String itemModel;
 
     /**
-     * 仅查询低于安全库存水位的库存
+     * 浠呮煡璇綆浜庡畨鍏ㄥ簱瀛樻按浣嶇殑搴撳瓨
      */
     private Boolean belowSafetyStock;
 
     /**
-     * 最小动碰次数（动盘：>=1）
+     * 鏈€灏忓姩纰版鏁帮紙鍔ㄧ洏锛?=1锛?
      */
     private Integer minMoveCount;
 }

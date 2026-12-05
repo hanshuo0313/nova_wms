@@ -48,6 +48,8 @@ public class PurchaseOrderService {
         lqw.like(StrUtil.isNotBlank(bo.getOrderNo()), PurchaseOrder::getOrderNo, bo.getOrderNo());
         lqw.eq(bo.getOrderStatus() != null, PurchaseOrder::getOrderStatus, bo.getOrderStatus());
         lqw.eq(bo.getWarehouseId() != null, PurchaseOrder::getWarehouseId, bo.getWarehouseId());
+        java.util.List<Long> warehouseScopeIds = com.ruoyi.wms.utils.WarehouseScopeUtils.getWarehouseIds();
+        lqw.in(!warehouseScopeIds.isEmpty(), PurchaseOrder::getWarehouseId, warehouseScopeIds);
         lqw.orderByDesc(PurchaseOrder::getCreateTime);
         Page<PurchaseOrderVo> page = purchaseOrderMapper.selectVoPage(pageQuery.build(), lqw);
         return TableDataInfo.build(page);
@@ -64,6 +66,8 @@ public class PurchaseOrderService {
         LambdaQueryWrapper<PurchaseOrder> lqw = Wrappers.lambdaQuery();
         lqw.like(StrUtil.isNotBlank(bo.getOrderNo()), PurchaseOrder::getOrderNo, bo.getOrderNo());
         lqw.eq(bo.getOrderStatus() != null, PurchaseOrder::getOrderStatus, bo.getOrderStatus());
+        java.util.List<Long> warehouseIds = com.ruoyi.wms.utils.WarehouseScopeUtils.getWarehouseIds();
+        lqw.in(!warehouseIds.isEmpty(), PurchaseOrder::getWarehouseId, warehouseIds);
         lqw.orderByDesc(PurchaseOrder::getCreateTime);
         return purchaseOrderMapper.selectVoList(lqw);
     }
@@ -73,6 +77,7 @@ public class PurchaseOrderService {
      */
     @Transactional
     public Long insertByBo(PurchaseOrderBo bo) {
+        Assert.isTrue(com.ruoyi.wms.utils.WarehouseScopeUtils.contains(bo.getWarehouseId()), "无权操作该仓库的采购单");
         if (StrUtil.isBlank(bo.getOrderNo())) {
             bo.setOrderNo(generateOrderNo());
         }
@@ -121,6 +126,7 @@ public class PurchaseOrderService {
     public void confirm(Long id) {
         PurchaseOrder order = purchaseOrderMapper.selectById(id);
         Assert.notNull(order, "采购单不存在");
+        Assert.isTrue(com.ruoyi.wms.utils.WarehouseScopeUtils.contains(order.getWarehouseId()), "无权操作该仓库的采购单");
         List<PurchaseOrderDetailVo> details = purchaseOrderDetailMapper.queryDetailVoList(id);
         if (CollUtil.isEmpty(details)) {
             throw new ServiceException("采购单明细不能为空", HttpStatus.CONFLICT, "请先添加采购明细");

@@ -14,6 +14,8 @@ import com.ruoyi.wms.domain.entity.CheckOrder;
 import com.ruoyi.wms.domain.vo.CheckOrderDetailVo;
 import com.ruoyi.wms.mapper.CheckOrderDetailMapper;
 import com.ruoyi.wms.mapper.CheckOrderMapper;
+import com.ruoyi.wms.mapper.WarehouseMapper;
+import com.ruoyi.wms.utils.WarehouseScopeUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,6 +37,7 @@ public class CheckOrderDetailService extends ServiceImpl<CheckOrderDetailMapper,
     private final CheckOrderDetailMapper checkOrderDetailMapper;
     private final ItemSkuService itemSkuService;
     private final CheckOrderMapper checkOrderMapper;
+    private final WarehouseMapper warehouseMapper;
 
     private void fillExtra(List<CheckOrderDetailVo> list) {
         if (CollUtil.isEmpty(list)) {
@@ -43,11 +46,10 @@ public class CheckOrderDetailService extends ServiceImpl<CheckOrderDetailMapper,
         itemSkuService.setItemSkuMap(list);
         java.util.Set<Long> orderIds = list.stream().map(CheckOrderDetailVo::getOrderId)
             .filter(java.util.Objects::nonNull).collect(java.util.stream.Collectors.toSet());
-        if (orderIds.isEmpty()) {
-            return;
-        }
-        java.util.Map<Long, CheckOrder> orderMap = checkOrderMapper.selectBatchIds(orderIds).stream()
-            .collect(java.util.stream.Collectors.toMap(CheckOrder::getId, o -> o, (a, b) -> a));
+        java.util.Map<Long, CheckOrder> orderMap = orderIds.isEmpty()
+            ? java.util.Collections.emptyMap()
+            : checkOrderMapper.selectBatchIds(orderIds).stream()
+                .collect(java.util.stream.Collectors.toMap(CheckOrder::getId, o -> o, (a, b) -> a));
         list.forEach(d -> {
             CheckOrder order = orderMap.get(d.getOrderId());
             if (order != null) {
@@ -55,6 +57,31 @@ public class CheckOrderDetailService extends ServiceImpl<CheckOrderDetailMapper,
                 d.setOrderStatus(order.getOrderStatus());
                 d.setOrderType(order.getCheckType());
             }
+        });
+        // 填充仓库名称（导出展示用）
+        java.util.Set<Long> warehouseIds = list.stream()
+            .map(d -> {
+                if (d.getWarehouseId() != null) {
+                    return d.getWarehouseId();
+                }
+                CheckOrder order = orderMap.get(d.getOrderId());
+                return order == null ? null : order.getWarehouseId();
+            })
+            .filter(java.util.Objects::nonNull)
+            .collect(java.util.stream.Collectors.toSet());
+        if (warehouseIds.isEmpty()) {
+            return;
+        }
+        java.util.Map<Long, String> warehouseMap = warehouseMapper.selectBatchIds(warehouseIds).stream()
+            .collect(java.util.stream.Collectors.toMap(com.ruoyi.wms.domain.entity.Warehouse::getId,
+                com.ruoyi.wms.domain.entity.Warehouse::getWarehouseName));
+        list.forEach(d -> {
+            Long warehouseId = d.getWarehouseId();
+            if (warehouseId == null) {
+                CheckOrder order = orderMap.get(d.getOrderId());
+                warehouseId = order == null ? null : order.getWarehouseId();
+            }
+            d.setWarehouseName(warehouseMap.get(warehouseId));
         });
     }
 
@@ -96,6 +123,9 @@ public class CheckOrderDetailService extends ServiceImpl<CheckOrderDetailMapper,
         lqw.eq(bo.getQuantity() != null, CheckOrderDetail::getQuantity, bo.getQuantity());
         lqw.eq(bo.getCheckQuantity() != null, CheckOrderDetail::getCheckQuantity, bo.getCheckQuantity());
         lqw.eq(bo.getWarehouseId() != null, CheckOrderDetail::getWarehouseId, bo.getWarehouseId());
+        // 仓库数据权限过滤
+        List<Long> warehouseScopeIds = WarehouseScopeUtils.getWarehouseIds();
+        lqw.in(CollUtil.isNotEmpty(warehouseScopeIds), CheckOrderDetail::getWarehouseId, warehouseScopeIds);
         lqw.apply(bo.getHaveProfitAndLoss() != null && bo.getHaveProfitAndLoss(), "quantity != check_quantity");
         return lqw;
     }

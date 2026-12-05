@@ -34,14 +34,27 @@ public class InventoryLocationVo implements Serializable {
     /**
      * 所属仓库
      */
-    @ExcelProperty(value = "所属仓库")
+    @ExcelProperty(value = "仓库ID")
     private String warehouseId;
+
+    /**
+     * 仓库名称（导出展示用）
+     */
+    @ExcelProperty(value = "仓库名称")
+    private String warehouseName;
 
     /**
      * 库位编号
      */
     @ExcelProperty(value = "库位编号")
     private String stockCode;
+
+    /**
+     * 库区类型：1良品区 2不良品区
+     */
+    @ExcelProperty(value = "库区类型", converter = ExcelDictConvert.class)
+    @ExcelDictFormat(readConverterExp = "1=良品区,2=不良品区")
+    private Integer areaType;
 
     /**
      * 货架号
@@ -64,22 +77,32 @@ public class InventoryLocationVo implements Serializable {
     /**
      * 长(cm)
      */
+    @ExcelProperty(value = "长(cm)")
     private java.math.BigDecimal length;
 
     /**
      * 宽(cm)
      */
+    @ExcelProperty(value = "宽(cm)")
     private java.math.BigDecimal width;
 
     /**
      * 高(cm)
      */
+    @ExcelProperty(value = "高(cm)")
     private java.math.BigDecimal height;
 
     /**
      * 容积(cm³)
      */
+    @ExcelProperty(value = "最大体积(cm³)")
     private java.math.BigDecimal volume;
+
+    /**
+     * 可用体积(cm³)
+     */
+    @ExcelProperty(value = "可用体积(cm³)")
+    private java.math.BigDecimal availableVolume;
 
     /**
      * 库位状态：1：空闲、2：使用中

@@ -74,8 +74,10 @@ public class InventoryLocationController extends BaseController {
     @SaCheckPermission("wms:location:list")
     @GetMapping("/recommend")
     public R<List<InventoryLocationVo>> recommend(@RequestParam(required = false) Long warehouseId,
+                                                  @RequestParam(required = false) Long skuId,
+                                                  @RequestParam(required = false) java.math.BigDecimal quantity,
                                                   @RequestParam(required = false) java.math.BigDecimal volume) {
-        return R.ok(inventoryLocationService.recommend(warehouseId, volume, 20));
+        return R.ok(inventoryLocationService.recommend(warehouseId, skuId, quantity, volume, 20));
     }
 
     /**
@@ -84,6 +86,18 @@ public class InventoryLocationController extends BaseController {
     /**
      * 导出库位管理列表
      */
+    /**
+     * 按体积拆分上架货位（容量不足时返回多个货位及数量）
+     */
+    @SaCheckPermission("wms:location:list")
+    @GetMapping("/split")
+    public R<List<java.util.Map<String, Object>>> split(@RequestParam(required = false) Long warehouseId,
+                                                        @RequestParam(required = false) Long skuId,
+                                                        @RequestParam(required = false) java.math.BigDecimal quantity,
+                                                        @RequestParam(required = false) String stockCode) {
+        return R.ok(inventoryLocationService.splitLocation(warehouseId, skuId, quantity, stockCode));
+    }
+
     @SaCheckPermission("wms:location:export")
     @Log(title = "库位管理", businessType = BusinessType.EXPORT)
     @PostMapping("/export")
@@ -99,7 +113,9 @@ public class InventoryLocationController extends BaseController {
         Long index=1L;
         for (InventoryLocationVo vo : list) {
             vo.setId(index++);
-            vo.setWarehouseId(warehouseMap.get(Long.valueOf(vo.getWarehouseId())));
+            if (StrUtil.isNotBlank(vo.getWarehouseId())) {
+                vo.setWarehouseName(warehouseMap.get(Long.valueOf(vo.getWarehouseId())));
+            }
         }
 
         ExcelUtil.exportExcel(list, "库位管理", InventoryLocationVo.class, response);

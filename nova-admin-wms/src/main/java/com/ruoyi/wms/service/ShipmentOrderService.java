@@ -27,6 +27,7 @@ import com.ruoyi.wms.domain.vo.ReceiptOrderVo;
 import com.ruoyi.wms.domain.vo.ShipmentOrderDetailVo;
 import com.ruoyi.wms.domain.vo.ShipmentOrderVo;
 import com.ruoyi.wms.mapper.ShipmentOrderMapper;
+import com.ruoyi.wms.mapper.WarehouseMapper;
 import com.ruoyi.wms.utils.WarehouseScopeUtils;
 import com.ruoyi.wms.mapper.ShipmentOrderDetailMapper;
 import lombok.RequiredArgsConstructor;
@@ -57,6 +58,8 @@ public class ShipmentOrderService {
     private final StockDiffService stockDiffService;
     private final InventoryService inventoryService;
     private final InventoryHistoryService inventoryHistoryService;
+    private final com.ruoyi.wms.mapper.ReturnOrderMapper returnOrderMapper;
+    private final WarehouseMapper warehouseMapper;
 
     /**
      * 退货出库完成后回写退货单（延迟注入避免循环依赖）
@@ -91,7 +94,57 @@ public class ShipmentOrderService {
      */
     public List<ShipmentOrderVo> queryList(ShipmentOrderBo bo) {
         LambdaQueryWrapper<ShipmentOrder> lqw = buildQueryWrapper(bo);
-        return shipmentOrderMapper.selectVoList(lqw);
+        List<ShipmentOrderVo> list = shipmentOrderMapper.selectVoList(lqw);
+        fillWarehouseName(list);
+        fillReturnType(list);
+        return list;
+    }
+
+    /**
+     * 填充仓库名称（导出展示用）
+     */
+    private void fillWarehouseName(List<ShipmentOrderVo> list) {
+        if (CollUtil.isEmpty(list)) {
+            return;
+        }
+        Set<Long> warehouseIds = list.stream().map(ShipmentOrderVo::getWarehouseId)
+            .filter(Objects::nonNull).collect(Collectors.toSet());
+        if (warehouseIds.isEmpty()) {
+            return;
+        }
+        Map<Long, String> warehouseMap = warehouseMapper.selectBatchIds(warehouseIds).stream()
+            .collect(Collectors.toMap(com.ruoyi.wms.domain.entity.Warehouse::getId,
+                com.ruoyi.wms.domain.entity.Warehouse::getWarehouseName));
+        list.forEach(vo -> vo.setWarehouseName(warehouseMap.get(vo.getWarehouseId())));
+    }
+
+    /**
+     * 填充退货类型（退货出库时取关联退货单）
+     */
+    private void fillReturnType(List<ShipmentOrderVo> list) {
+        if (CollUtil.isEmpty(list)) {
+            return;
+        }
+        Set<Long> returnOrderIds = list.stream()
+            .filter(vo -> vo.getSourceOrderId() != null
+                && ServiceConstants.ShipmentType.RETURN.equals(vo.getShipmentType()))
+            .map(ShipmentOrderVo::getSourceOrderId)
+            .collect(Collectors.toSet());
+        if (returnOrderIds.isEmpty()) {
+            return;
+        }
+        Map<Long, com.ruoyi.wms.domain.entity.ReturnOrder> returnOrderMap = returnOrderMapper.selectBatchIds(returnOrderIds)
+            .stream().collect(Collectors.toMap(com.ruoyi.wms.domain.entity.ReturnOrder::getId, o -> o, (a, b) -> a));
+        list.forEach(vo -> {
+            if (vo.getSourceOrderId() == null
+                || !ServiceConstants.ShipmentType.RETURN.equals(vo.getShipmentType())) {
+                return;
+            }
+            com.ruoyi.wms.domain.entity.ReturnOrder returnOrder = returnOrderMap.get(vo.getSourceOrderId());
+            if (returnOrder != null) {
+                vo.setReturnType(returnOrder.getReturnType());
+            }
+        });
     }
 
     private LambdaQueryWrapper<ShipmentOrder> buildQueryWrapper(ShipmentOrderBo bo) {
@@ -118,6 +171,7 @@ public class ShipmentOrderService {
      */
     @Transactional
     public Long insertByBo(ShipmentOrderBo bo) {
+        Assert.isTrue(com.ruoyi.wms.utils.WarehouseScopeUtils.contains(bo.getWarehouseId()), "无权操作该仓库的出库单");
         // 校验出库单号唯一性
         validateShipmentOrderNo(bo.getOrderNo());
         // 创建出库单
@@ -167,15 +221,31 @@ public class ShipmentOrderService {
             }
         }
         List<ShipmentOrderDetail> lockedRows = new LinkedList<>();
+        com.ruoyi.wms.domain.entity.ReturnOrder returnOrder = null;
+        if (ServiceConstants.ShipmentType.RETURN.equals(vo.getShipmentType()) && vo.getSourceOrderId() != null) {
+            returnOrder = returnOrderMapper.selectById(vo.getSourceOrderId());
+        }
+        Integer qualityStatus = null;
+        Long purchaseOrderId = null;
+        boolean fifoBatch = false;
+        if (returnOrder != null) {
+            // 1 不良品退货：仅配对应采购单的不良品库存；2 其他退货：按批次先进先出
+            if (returnOrder.getReturnType() != null && returnOrder.getReturnType() == 1) {
+                qualityStatus = 2;
+                purchaseOrderId = returnOrder.getPurchaseOrderId();
+            } else {
+                fifoBatch = true;
+            }
+        }
         for (ShipmentOrderDetailVo detail : details) {
             BigDecimal plan = detail.getQuantity() == null ? BigDecimal.ZERO : detail.getQuantity();
             BigDecimal available = inventoryService.availableQuantity(vo.getWarehouseId(), detail.getSkuId(),
-                ServiceConstants.ShipmentType.RETURN.equals(vo.getShipmentType()) ? "return" : null);
+                null, qualityStatus, purchaseOrderId);
             BigDecimal allocatable = available.min(plan);
             if (allocatable.signum() > 0) {
                 List<InventoryService.Allocation> allocations =
                     inventoryService.allocate(vo.getWarehouseId(), detail.getSkuId(), allocatable,
-                        ServiceConstants.ShipmentType.RETURN.equals(vo.getShipmentType()) ? "return" : null);
+                        null, qualityStatus, purchaseOrderId, fifoBatch);
                 for (InventoryService.Allocation allocation : allocations) {
                     ShipmentOrderDetail row = new ShipmentOrderDetail();
                     row.setOrderId(id);

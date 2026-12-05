@@ -24,6 +24,7 @@ import com.ruoyi.wms.domain.entity.ReceiptOrderDetail;
 import com.ruoyi.wms.domain.vo.ReceiptOrderDetailVo;
 import com.ruoyi.wms.domain.vo.ReceiptOrderVo;
 import com.ruoyi.wms.mapper.ReceiptOrderMapper;
+import com.ruoyi.wms.mapper.WarehouseMapper;
 import com.ruoyi.wms.utils.WarehouseScopeUtils;
 import com.ruoyi.wms.mapper.ReceiptOrderDetailMapper;
 import com.ruoyi.wms.mapper.PurchaseOrderDetailMapper;
@@ -61,6 +62,9 @@ public class ReceiptOrderService {
     private final PurchaseOrderMapper purchaseOrderMapper;
     private final PurchaseOrderDetailMapper purchaseOrderDetailMapper;
     private final ShipmentOrderDetailService shipmentOrderDetailService;
+    private final com.ruoyi.wms.service.ReceivingTaskService receivingTaskService;
+    private final com.ruoyi.wms.service.InventoryLocationService inventoryLocationService;
+    private final WarehouseMapper warehouseMapper;
 
     /**
      * 查询入库单
@@ -91,7 +95,27 @@ public class ReceiptOrderService {
      */
     public List<ReceiptOrderVo> queryList(ReceiptOrderBo bo) {
         LambdaQueryWrapper<ReceiptOrder> lqw = buildQueryWrapper(bo);
-        return receiptOrderMapper.selectVoList(lqw);
+        List<ReceiptOrderVo> list = receiptOrderMapper.selectVoList(lqw);
+        fillWarehouseName(list);
+        return list;
+    }
+
+    /**
+     * 填充仓库名称（导出展示用）
+     */
+    private void fillWarehouseName(List<ReceiptOrderVo> list) {
+        if (CollUtil.isEmpty(list)) {
+            return;
+        }
+        Set<Long> warehouseIds = list.stream().map(ReceiptOrderVo::getWarehouseId)
+            .filter(Objects::nonNull).collect(Collectors.toSet());
+        if (warehouseIds.isEmpty()) {
+            return;
+        }
+        Map<Long, String> warehouseMap = warehouseMapper.selectBatchIds(warehouseIds).stream()
+            .collect(Collectors.toMap(com.ruoyi.wms.domain.entity.Warehouse::getId,
+                com.ruoyi.wms.domain.entity.Warehouse::getWarehouseName));
+        list.forEach(vo -> vo.setWarehouseName(warehouseMap.get(vo.getWarehouseId())));
     }
 
     private LambdaQueryWrapper<ReceiptOrder> buildQueryWrapper(ReceiptOrderBo bo) {
@@ -104,6 +128,7 @@ public class ReceiptOrderService {
         lqw.eq(bo.getMerchantId() != null, ReceiptOrder::getMerchantId, bo.getMerchantId());
         lqw.eq(bo.getTotalAmount() != null, ReceiptOrder::getTotalAmount, bo.getTotalAmount());
         lqw.eq(bo.getOrderStatus() != null, ReceiptOrder::getOrderStatus, bo.getOrderStatus());
+        lqw.eq(bo.getReceiveStatus() != null, ReceiptOrder::getReceiveStatus, bo.getReceiveStatus());
         lqw.eq(bo.getWarehouseId() != null, ReceiptOrder::getWarehouseId, bo.getWarehouseId());
         // 仓库数据权限过滤
         List<Long> warehouseScopeIds = WarehouseScopeUtils.getWarehouseIds();
@@ -163,8 +188,15 @@ public class ReceiptOrderService {
             }
         }
         // 1. 校验
+        expandDetailsByLocationVolume(bo);
+        Assert.isTrue(com.ruoyi.wms.utils.WarehouseScopeUtils.contains(bo.getWarehouseId()), "无权操作该仓库的入库单");
         validateBeforeReceive(bo);
         validateLocations(bo);
+
+        ReceiptOrder currentReceipt = bo.getId() == null ? null : receiptOrderMapper.selectById(bo.getId());
+        if (currentReceipt != null && (currentReceipt.getReceiveStatus() == null || currentReceipt.getReceiveStatus() != 2)) {
+            throw new BaseException("仅待入库状态的入库单可以执行上架");
+        }
 
         // 2. 保存入库单（已存在的单据执行上架时不修改明细结构，只做数量累计）
         if (Objects.isNull(bo.getId())) {
@@ -173,6 +205,19 @@ public class ReceiptOrderService {
 
         // 3.增加库存
         inventoryService.add(bo.getDetails());
+
+        // 3.1 上架登记批次（入库日期 yyyyMMdd）
+        String batchNo = java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.BASIC_ISO_DATE);
+        if (bo.getDetails() != null) {
+            for (ReceiptOrderDetailBo detailBo : bo.getDetails()) {
+                if (detailBo.getStockCode() != null) {
+                    for (String code : detailBo.getStockCode().split(",")) {
+                        inventoryService.assignBatch(detailBo.getWarehouseId() != null ? detailBo.getWarehouseId() : bo.getWarehouseId(),
+                            detailBo.getSkuId(), code.trim(), batchNo, 1, bo.getSourceOrderId());
+                    }
+                }
+            }
+        }
 
         // 4.保存库存记录
         inventoryHistoryService.saveInventoryHistory(bo,ServiceConstants.InventoryHistoryOrderType.RECEIPT,true);
@@ -207,11 +252,17 @@ public class ReceiptOrderService {
                 }
                 BigDecimal beforeDetail = matched.getOperatedQuantity() == null ? BigDecimal.ZERO : matched.getOperatedQuantity();
                 BigDecimal addQty = detailBo.getQuantity() == null ? BigDecimal.ZERO : detailBo.getQuantity();
-                BigDecimal plan = matched.getQuantity() == null ? BigDecimal.ZERO : matched.getQuantity();
+                BigDecimal plan = matched.getPendingPutawayQuantity() != null
+                    ? matched.getPendingPutawayQuantity()
+                    : (matched.getQuantity() == null ? BigDecimal.ZERO : matched.getQuantity());
                 if (beforeDetail.add(addQty).compareTo(plan) > 0) {
-                    throw new BaseException("上架数量不能超过计划数量");
+                    throw new BaseException("上架数量不能超过待上架数量");
                 }
                 matched.setOperatedQuantity(beforeDetail.add(addQty));
+                matched.setBatchNo(batchNo);
+                if (matched.getStockCode() == null && detailBo.getStockCode() != null) {
+                    matched.setStockCode(detailBo.getStockCode());
+                }
                 receiptOrderDetailMapper.updateById(matched);
             }
             refreshOrderOperatedQuantity(bo.getId());
@@ -234,12 +285,15 @@ public class ReceiptOrderService {
             .reduce(BigDecimal.ZERO, BigDecimal::add);
         boolean allDone = !details.isEmpty() && details.stream().allMatch(d -> {
             BigDecimal operated = d.getOperatedQuantity() == null ? BigDecimal.ZERO : d.getOperatedQuantity();
-            BigDecimal plan = d.getQuantity() == null ? BigDecimal.ZERO : d.getQuantity();
+            BigDecimal plan = d.getPendingPutawayQuantity() != null
+                ? d.getPendingPutawayQuantity()
+                : (d.getQuantity() == null ? BigDecimal.ZERO : d.getQuantity());
             return operated.compareTo(plan) >= 0;
         });
         receiptOrderMapper.update(null, Wrappers.<ReceiptOrder>lambdaUpdate()
             .eq(ReceiptOrder::getId, orderId)
             .set(ReceiptOrder::getOperatedQuantity, total)
+            .set(ReceiptOrder::getReceiveStatus, allDone ? 3 : 2)
             .set(ReceiptOrder::getOrderStatus, allDone
                 ? ServiceConstants.ReceiptOrderStatus.FINISH
                 : ServiceConstants.ReceiptOrderStatus.PENDING));
@@ -266,6 +320,13 @@ public class ReceiptOrderService {
                 boolean exists = inventoryLocationMapper.exists(Wrappers.<InventoryLocation>lambdaQuery()
                     .eq(InventoryLocation::getWarehouseId, warehouseId)
                     .eq(InventoryLocation::getStockCode, trimmed));
+                InventoryLocation location = inventoryLocationMapper.selectOne(Wrappers.<InventoryLocation>lambdaQuery()
+                    .eq(InventoryLocation::getWarehouseId, warehouseId)
+                    .eq(InventoryLocation::getStockCode, trimmed)
+                    .last("limit 1"));
+                if (location != null && location.getAreaType() != null && location.getAreaType() == 2) {
+                    throw new BaseException("标准入库只能上架到良品区货位，请选择良品区");
+                }
                 if (!exists) {
                     throw new BaseException("货位【" + trimmed + "】不存在或不属于当前仓库，无法上架");
                 }
@@ -276,22 +337,40 @@ public class ReceiptOrderService {
     /**
      * 采购入库完成后回写采购单
      */
-    private void completePurchaseOrder(ReceiptOrderBo bo) {
-        List<PurchaseOrderDetail> details = purchaseOrderDetailMapper.selectList(
-            Wrappers.<PurchaseOrderDetail>lambdaQuery().eq(PurchaseOrderDetail::getOrderId, bo.getSourceOrderId()));
-        Map<Long, PurchaseOrderDetail> detailMap = details.stream()
-            .collect(Collectors.toMap(PurchaseOrderDetail::getSkuId, Function.identity(), (a, b) -> a));
-        for (ReceiptOrderDetail detail : MapstructUtils.convert(bo.getDetails(), ReceiptOrderDetail.class)) {
-            PurchaseOrderDetail poDetail = detailMap.get(detail.getSkuId());
-            if (poDetail != null) {
-                BigDecimal inbound = poDetail.getInboundQuantity() == null ? BigDecimal.ZERO : poDetail.getInboundQuantity();
-                inbound = inbound.add(detail.getQuantity());
-                poDetail.setInboundQuantity(inbound);
-                BigDecimal returnQty = poDetail.getReturnQuantity() == null ? BigDecimal.ZERO : poDetail.getReturnQuantity();
-                poDetail.setActualQuantity(inbound.subtract(returnQty));
-                purchaseOrderDetailMapper.updateById(poDetail);
+    private void expandDetailsByLocationVolume(ReceiptOrderBo bo) {
+        if (bo.getDetails() == null || bo.getDetails().isEmpty()) {
+            return;
+        }
+        List<ReceiptOrderDetailBo> expanded = new java.util.ArrayList<>();
+        for (ReceiptOrderDetailBo detail : bo.getDetails()) {
+            if (detail.getQuantity() == null || detail.getQuantity().signum() <= 0
+                || detail.getStockCode() == null || detail.getStockCode().trim().isEmpty()) {
+                expanded.add(detail);
+                continue;
+            }
+            String code = detail.getStockCode().split(",")[0].trim();
+            Long warehouseId = detail.getWarehouseId() != null ? detail.getWarehouseId() : bo.getWarehouseId();
+            java.util.List<java.util.Map<String, Object>> allocations =
+                inventoryLocationService.splitLocation(warehouseId, detail.getSkuId(), detail.getQuantity(), code);
+            if (allocations.size() <= 1) {
+                expanded.add(detail);
+                continue;
+            }
+            for (java.util.Map<String, Object> allocation : allocations) {
+                ReceiptOrderDetailBo copy = new ReceiptOrderDetailBo();
+                org.springframework.beans.BeanUtils.copyProperties(detail, copy);
+                copy.setStockCode(String.valueOf(allocation.get("stockCode")));
+                copy.setQuantity((BigDecimal) allocation.get("quantity"));
+                expanded.add(copy);
             }
         }
+        bo.setDetails(expanded);
+    }
+
+    private void completePurchaseOrder(ReceiptOrderBo bo) {
+        receivingTaskService.syncPurchaseQuantities(bo.getSourceOrderId());
+        List<PurchaseOrderDetail> details = purchaseOrderDetailMapper.selectList(
+            Wrappers.<PurchaseOrderDetail>lambdaQuery().eq(PurchaseOrderDetail::getOrderId, bo.getSourceOrderId()));
         // 全部明细到货（入库数量 >= 采购数量）才自动关单，否则保持执行中，由用户手动关单
         boolean allReceived = details.stream().allMatch(d -> {
             BigDecimal inbound = d.getInboundQuantity() == null ? BigDecimal.ZERO : d.getInboundQuantity();
@@ -329,6 +408,8 @@ public class ReceiptOrderService {
             receipt.setSourceOrderId(purchaseOrderId);
             receipt.setSourceOrderNo(purchaseOrder.getOrderNo());
             receipt.setOrderStatus(ServiceConstants.ReceiptOrderStatus.PENDING);
+            receipt.setReceiveStatus(0);
+            receipt.setQcStatus(0);
             receipt.setWarehouseId(purchaseOrder.getWarehouseId());
             receipt.setTotalQuantity(purchaseOrder.getTotalQuantity());
             receipt.setRemark("由采购单【" + purchaseOrder.getOrderNo() + "】自动生成");
@@ -350,6 +431,7 @@ public class ReceiptOrderService {
             detailList.add(detail);
         }
         receiptOrderDetailService.saveDetails(detailList);
+        receivingTaskService.ensureTask(purchaseOrderId, receipt.getId());
     }
 
     /**

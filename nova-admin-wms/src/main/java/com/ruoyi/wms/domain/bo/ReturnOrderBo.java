@@ -30,6 +30,8 @@ public class ReturnOrderBo extends BaseEntity {
     @NotNull(message = "关联采购单不能为空", groups = { AddGroup.class, EditGroup.class })
     private Long purchaseOrderId;
 
+    private Integer returnType;
+
     private String purchaseOrderNo;
 
     private Integer orderStatus;

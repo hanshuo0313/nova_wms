@@ -31,14 +31,13 @@ public class InventoryHistoryVo implements Serializable {
     /**
      *
      */
-    @ExcelProperty(value = "")
+    @ExcelProperty(value = "ID")
     private Long id;
 
     /**
      * 操作id（出库、入库、库存移动表单id）
      */
-    @ExcelProperty(value = "操作id", converter = ExcelDictConvert.class)
-    @ExcelDictFormat(readConverterExp = "出=库、入库、库存移动表单id")
+    @ExcelProperty(value = "操作ID")
     private Long orderId;
 
     /**
@@ -48,9 +47,10 @@ public class InventoryHistoryVo implements Serializable {
     private String orderNo;
 
     /**
-     * 订单类型
+     * 订单类型：1入库 2出库 3移库 4盘库
      */
-    @ExcelProperty(value = "订单类型")
+    @ExcelProperty(value = "订单类型", converter = ExcelDictConvert.class)
+    @ExcelDictFormat(readConverterExp = "1=入库,2=出库,3=移库,4=盘库")
     private Integer orderType;
 
     /**
@@ -84,24 +84,63 @@ public class InventoryHistoryVo implements Serializable {
     private Long warehouseId;
 
     /**
+     * 仓库名称（导出展示用）
+     */
+    @ExcelProperty(value = "仓库名称")
+    private String warehouseName;
+
+    /**
      * 库位编号
      */
     @ExcelProperty(value = "库位编号")
     private String stockCode;
 
     /**
+     * 物料编码（导出展示用）
+     */
+    @ExcelProperty(value = "物料编码")
+    private String itemCode;
+
+    /**
+     * 物料名称（导出展示用）
+     */
+    @ExcelProperty(value = "物料名称")
+    private String itemName;
+
+    /**
+     * 型号（导出展示用）
+     */
+    @ExcelProperty(value = "型号")
+    private String itemModel;
+
+    /**
+     * 规格名称（导出展示用）
+     */
+    @ExcelProperty(value = "规格名称")
+    private String skuName;
+
+    /**
+     * 规格：长*宽*高（导出展示用）
+     */
+    @ExcelProperty(value = "规格")
+    private String spec;
+
+    /**
      * 更新前数量
      */
+    @ExcelProperty(value = "变更前数量")
     private BigDecimal beforeQuantity;
     /**
      * 更新后数量
      */
+    @ExcelProperty(value = "变更后数量")
     private BigDecimal afterQuantity;
 
     private ItemSkuVo itemSku;
 
     private ItemVo item;
 
+    @ExcelProperty(value = "创建时间")
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime createTime;
 

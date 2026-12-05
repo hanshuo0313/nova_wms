@@ -42,6 +42,7 @@ public class PadController extends BaseController {
     private final ShipmentOrderService shipmentOrderService;
     private final CheckOrderService checkOrderService;
     private final MovementOrderService movementOrderService;
+    private final com.ruoyi.wms.service.ReceivingTaskService receivingTaskService;
 
     /**
      * 待入库单列表
@@ -49,8 +50,68 @@ public class PadController extends BaseController {
     @SaCheckPermission("wms:receipt:all")
     @GetMapping("/receipt/orders")
     public TableDataInfo<ReceiptOrderVo> pendingReceipts(ReceiptOrderBo bo, PageQuery pageQuery) {
-        bo.setOrderStatus(ServiceConstants.ReceiptOrderStatus.PENDING);
+        // 仅待入库（质检完成）的入库单可以上架
+        bo.setReceiveStatus(2);
         return receiptOrderService.queryPageList(bo, pageQuery);
+    }
+
+    /**
+     * PAD 待质检入库单
+     */
+    @GetMapping("/qc/orders")
+    public R<java.util.List<java.util.Map<String, Object>>> qcOrders() {
+        return R.ok(receivingTaskService.listQcOrders());
+    }
+
+    /**
+     * PAD 质检提交
+     */
+    @PostMapping("/qc/submit")
+    public R<Void> qcSubmit(@RequestBody java.util.Map<String, Object> body) {
+        Long receiptId = Long.valueOf(String.valueOf(body.get("receiptOrderId")));
+        java.util.List<java.util.Map<String, Object>> details =
+            (java.util.List<java.util.Map<String, Object>>) body.get("details");
+        receivingTaskService.submitQc(receiptId, details);
+        return R.ok();
+    }
+
+    /**
+     * PAD 待收货任务
+     */
+    @GetMapping("/receive/tasks")
+    public R<java.util.List<java.util.Map<String, Object>>> receiveTasks() {
+        return R.ok(receivingTaskService.listPending());
+    }
+
+    /**
+     * PAD 收货明细（扫描物流单号后显示采购明细，人工核对到货数量）
+     */
+    @GetMapping("/receive/detail")
+    public R<java.util.Map<String, Object>> receiveDetail(@RequestParam String purchaseOrderNo) {
+        return R.ok(receivingTaskService.getReceiveDetail(purchaseOrderNo));
+    }
+
+    /**
+     * PAD 确认收货（采购单号 + 物流单号 + 到货数量）
+     */
+    @PostMapping("/receive/confirm")
+    public R<Long> confirmReceive(@RequestBody java.util.Map<String, Object> body) {
+        String purchaseOrderNo = body.get("purchaseOrderNo") == null ? null : String.valueOf(body.get("purchaseOrderNo"));
+        String logisticsNo = body.get("logisticsNo") == null ? null : String.valueOf(body.get("logisticsNo"));
+        java.util.List<java.util.Map<String, Object>> details =
+            (java.util.List<java.util.Map<String, Object>>) body.get("details");
+        return R.ok(receivingTaskService.confirmReceiveByPurchaseNo(purchaseOrderNo, logisticsNo, details));
+    }
+
+    /**
+     * PAD 拒绝收货
+     */
+    @PostMapping("/receive/reject")
+    public R<Void> rejectReceive(@RequestBody java.util.Map<String, Object> body) {
+        String purchaseOrderNo = body.get("purchaseOrderNo") == null ? null : String.valueOf(body.get("purchaseOrderNo"));
+        String reason = body.get("reason") == null ? null : String.valueOf(body.get("reason"));
+        receivingTaskService.rejectReceive(purchaseOrderNo, reason);
+        return R.ok();
     }
 
     /**
@@ -100,6 +161,7 @@ public class PadController extends BaseController {
         if (bo.getDetails() == null || bo.getDetails().isEmpty()) {
             return R.fail("请填写出库明细");
         }
+        org.springframework.util.Assert.isTrue(com.ruoyi.wms.utils.WarehouseScopeUtils.contains(bo.getWarehouseId()), "无权操作该仓库的出库单");
         bo.setId(null);
         bo.setOrderNo("JJ" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"))
             + ThreadLocalRandom.current().nextInt(100, 999));

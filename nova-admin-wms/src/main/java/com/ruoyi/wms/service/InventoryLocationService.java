@@ -35,6 +35,8 @@ import java.util.Collection;
 public class InventoryLocationService {
 
     private final InventoryLocationMapper inventoryLocationMapper;
+    private final com.ruoyi.wms.mapper.InventoryMapper inventoryMapper;
+    private final ItemSkuService itemSkuService;
     /**
      * 查询库位管理
      */
@@ -69,6 +71,7 @@ public class InventoryLocationService {
         lqw.eq(StringUtils.isNotBlank(bo.getColNo()), InventoryLocation::getColNo, bo.getColNo());
         lqw.eq(StringUtils.isNotBlank(bo.getLayerNo()), InventoryLocation::getLayerNo, bo.getLayerNo());
         lqw.eq(bo.getStatus() != null, InventoryLocation::getStatus, bo.getStatus());
+        lqw.eq(bo.getAreaType() != null, InventoryLocation::getAreaType, bo.getAreaType());
         // 仓库数据权限过滤
         List<Long> warehouseScopeIds = WarehouseScopeUtils.getWarehouseIds();
         lqw.in(CollUtil.isNotEmpty(warehouseScopeIds), InventoryLocation::getWarehouseId, warehouseScopeIds);
@@ -80,6 +83,9 @@ public class InventoryLocationService {
      * 依据库位编码解析 货架-列-层（如 CS01-02-03 → cs01 / 02 / 03），并计算容积
      */
     private void normalize(InventoryLocation location) {
+        if (location.getAvailableVolume() == null) {
+            location.setAvailableVolume(location.getVolume());
+        }
         String code = location.getStockCode();
         if (StringUtils.isNotBlank(code)) {
             String[] parts = code.split("-");
@@ -93,11 +99,13 @@ public class InventoryLocationService {
                 location.setLayerNo(parts[2]);
             }
         }
-        if (location.getLength() != null && location.getWidth() != null && location.getHeight() != null) {
+        if (location.getLength() != null && location.getWidth() != null && location.getHeight() != null
+            && location.getVolume() == null) {
+            // 长宽高单位 cm，体积换算为 m³
             location.setVolume(location.getLength()
                 .multiply(location.getWidth())
                 .multiply(location.getHeight())
-                .setScale(2, java.math.RoundingMode.HALF_UP));
+                .divide(new java.math.BigDecimal("1000000"), 3, java.math.RoundingMode.HALF_UP));
         }
     }
 
@@ -105,16 +113,139 @@ public class InventoryLocationService {
      * 入库推荐库位：空闲库位中优先容积最小且能容纳物料体积的库位
      */
     public List<InventoryLocationVo> recommend(Long warehouseId, java.math.BigDecimal volume, Integer limit) {
-        LambdaQueryWrapper<InventoryLocation> lqw = Wrappers.lambdaQuery();
-        lqw.eq(warehouseId != null, InventoryLocation::getWarehouseId, warehouseId);
-        lqw.eq(InventoryLocation::getStatus, 1);
-        if (volume != null && volume.signum() > 0) {
-            lqw.and(w -> w.isNull(InventoryLocation::getVolume).or().ge(InventoryLocation::getVolume, volume));
+        return recommend(warehouseId, null, null, volume, limit);
+    }
+
+    /**
+     * 入库推荐库位：可用体积足够时，优先推荐已存放同 SKU 的货位，其次推荐可用体积最小的空闲货位
+     */
+    public List<InventoryLocationVo> recommend(Long warehouseId, Long skuId, java.math.BigDecimal quantity,
+                                               java.math.BigDecimal volume, Integer limit) {
+        java.math.BigDecimal required = volume;
+        if (skuId != null && quantity != null && quantity.signum() > 0) {
+            com.ruoyi.wms.domain.entity.ItemSku sku = itemSkuService.getById(skuId);
+            if (sku != null && sku.getVolume() != null) {
+                required = sku.getVolume().multiply(quantity);
+            }
         }
-        lqw.orderByAsc(InventoryLocation::getVolume);
-        lqw.orderByAsc(InventoryLocation::getStockCode);
-        lqw.last("limit " + (limit == null || limit <= 0 ? 20 : limit));
-        return inventoryLocationMapper.selectVoList(lqw);
+        List<InventoryLocation> locations = inventoryLocationMapper.selectList(Wrappers.<InventoryLocation>lambdaQuery()
+            .eq(warehouseId != null, InventoryLocation::getWarehouseId, warehouseId)
+            .and(w -> w.isNull(InventoryLocation::getAreaType).or().eq(InventoryLocation::getAreaType, 1)));
+        java.util.Map<String, Boolean> sameSkuMap = new java.util.HashMap<>();
+        if (skuId != null && warehouseId != null) {
+            for (InventoryLocation location : locations) {
+                Long count = inventoryMapper.selectCount(Wrappers.<com.ruoyi.wms.domain.entity.Inventory>lambdaQuery()
+                    .eq(com.ruoyi.wms.domain.entity.Inventory::getWarehouseId, warehouseId)
+                    .eq(com.ruoyi.wms.domain.entity.Inventory::getSkuId, skuId)
+                    .eq(com.ruoyi.wms.domain.entity.Inventory::getStockCode, location.getStockCode())
+                    .gt(com.ruoyi.wms.domain.entity.Inventory::getQuantity, java.math.BigDecimal.ZERO));
+                sameSkuMap.put(location.getStockCode(), count != null && count > 0);
+            }
+        }
+        java.math.BigDecimal finalRequired = required;
+        List<InventoryLocation> candidates = locations.stream()
+            .filter(l -> {
+                java.math.BigDecimal available = l.getAvailableVolume() != null ? l.getAvailableVolume() : l.getVolume();
+                return available == null || finalRequired == null || available.compareTo(finalRequired) >= 0;
+            })
+            .sorted((a, b) -> {
+                boolean sameA = sameSkuMap.getOrDefault(a.getStockCode(), false);
+                boolean sameB = sameSkuMap.getOrDefault(b.getStockCode(), false);
+                if (sameA != sameB) {
+                    return sameA ? -1 : 1;
+                }
+                java.math.BigDecimal avA = a.getAvailableVolume() != null ? a.getAvailableVolume() : a.getVolume();
+                java.math.BigDecimal avB = b.getAvailableVolume() != null ? b.getAvailableVolume() : b.getVolume();
+                if (avA == null) {
+                    return 1;
+                }
+                if (avB == null) {
+                    return -1;
+                }
+                return avA.compareTo(avB);
+            })
+            .limit(limit == null || limit <= 0 ? 20 : limit)
+            .collect(java.util.stream.Collectors.toList());
+        return MapstructUtils.convert(candidates, InventoryLocationVo.class);
+    }
+
+    /**
+     * 按体积拆分上架货位：优先指定货位，其次同 SKU 货位，容量不足时分配到多个良品区货位
+     */
+    public List<java.util.Map<String, Object>> splitLocation(Long warehouseId, Long skuId,
+                                                             java.math.BigDecimal quantity,
+                                                             String preferredStockCode) {
+        List<java.util.Map<String, Object>> result = new java.util.ArrayList<>();
+        if (warehouseId == null || skuId == null || quantity == null || quantity.signum() <= 0) {
+            return result;
+        }
+        com.ruoyi.wms.domain.entity.ItemSku sku = itemSkuService.getById(skuId);
+        java.math.BigDecimal unitVolume = sku == null ? null : sku.getVolume();
+        List<InventoryLocation> locations = inventoryLocationMapper.selectList(Wrappers.<InventoryLocation>lambdaQuery()
+            .eq(InventoryLocation::getWarehouseId, warehouseId)
+            .and(w -> w.isNull(InventoryLocation::getAreaType).or().eq(InventoryLocation::getAreaType, 1)));
+        java.util.Map<String, Boolean> sameSkuMap = new java.util.HashMap<>();
+        for (InventoryLocation location : locations) {
+            Long count = inventoryMapper.selectCount(Wrappers.<com.ruoyi.wms.domain.entity.Inventory>lambdaQuery()
+                .eq(com.ruoyi.wms.domain.entity.Inventory::getWarehouseId, warehouseId)
+                .eq(com.ruoyi.wms.domain.entity.Inventory::getSkuId, skuId)
+                .eq(com.ruoyi.wms.domain.entity.Inventory::getStockCode, location.getStockCode())
+                .gt(com.ruoyi.wms.domain.entity.Inventory::getQuantity, java.math.BigDecimal.ZERO));
+            sameSkuMap.put(location.getStockCode(), count != null && count > 0);
+        }
+        locations.sort((a, b) -> {
+            boolean prefA = preferredStockCode != null && preferredStockCode.equals(a.getStockCode());
+            boolean prefB = preferredStockCode != null && preferredStockCode.equals(b.getStockCode());
+            if (prefA != prefB) {
+                return prefA ? -1 : 1;
+            }
+            boolean sameA = sameSkuMap.getOrDefault(a.getStockCode(), false);
+            boolean sameB = sameSkuMap.getOrDefault(b.getStockCode(), false);
+            if (sameA != sameB) {
+                return sameA ? -1 : 1;
+            }
+            java.math.BigDecimal avA = a.getAvailableVolume() != null ? a.getAvailableVolume() : a.getVolume();
+            java.math.BigDecimal avB = b.getAvailableVolume() != null ? b.getAvailableVolume() : b.getVolume();
+            if (avA == null) return 1;
+            if (avB == null) return -1;
+            return avB.compareTo(avA);
+        });
+        java.math.BigDecimal remaining = quantity;
+        for (InventoryLocation location : locations) {
+            if (remaining.signum() <= 0) {
+                break;
+            }
+            java.math.BigDecimal available = location.getAvailableVolume() != null
+                ? location.getAvailableVolume() : location.getVolume();
+            java.math.BigDecimal capacity;
+            if (available == null || unitVolume == null || unitVolume.signum() <= 0) {
+                capacity = remaining;
+            } else {
+                capacity = available.divide(unitVolume, 2, java.math.RoundingMode.DOWN);
+            }
+            if (capacity.signum() <= 0) {
+                continue;
+            }
+            java.math.BigDecimal assign = capacity.min(remaining);
+            java.util.Map<String, Object> allocation = new java.util.LinkedHashMap<>();
+            allocation.put("stockCode", location.getStockCode());
+            allocation.put("quantity", assign);
+            allocation.put("availableVolume", available);
+            result.add(allocation);
+            remaining = remaining.subtract(assign);
+        }
+        if (remaining.signum() > 0) {
+            if (result.isEmpty()) {
+                java.util.Map<String, Object> allocation = new java.util.LinkedHashMap<>();
+                allocation.put("stockCode", preferredStockCode);
+                allocation.put("quantity", remaining);
+                result.add(allocation);
+            } else {
+                java.util.Map<String, Object> first = result.get(0);
+                first.put("quantity", ((java.math.BigDecimal) first.get("quantity")).add(remaining));
+            }
+        }
+        return result;
     }
 
     /**

@@ -57,8 +57,9 @@ public class ReturnOrderController extends BaseController {
      */
     @SaCheckPermission("wms:return:list")
     @GetMapping("/available/{purchaseOrderId}")
-    public R<List<ReturnOrderDetailVo>> available(@PathVariable Long purchaseOrderId) {
-        return R.ok(returnOrderService.availableDetails(purchaseOrderId));
+    public R<List<ReturnOrderDetailVo>> available(@PathVariable Long purchaseOrderId,
+                                                  @RequestParam(required = false) Integer returnType) {
+        return R.ok(returnOrderService.availableDetails(purchaseOrderId, null, returnType));
     }
 
     @SaCheckPermission("wms:return:add")

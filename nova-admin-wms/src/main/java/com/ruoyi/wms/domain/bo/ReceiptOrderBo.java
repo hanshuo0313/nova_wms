@@ -9,7 +9,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 /**
- * 入库单业务对象 wms_receipt_order
+ * 鍏ュ簱鍗曚笟鍔″璞?wms_receipt_order
  *
  * @author zcc
  * @date 2024-07-19
@@ -21,42 +21,48 @@ import lombok.EqualsAndHashCode;
 public class ReceiptOrderBo extends BaseOrderBo<ReceiptOrderDetailBo> {
 
     /**
-     * 入库类型（历史字段，新逻辑使用 receiptType）
+     * 鍏ュ簱绫诲瀷锛堝巻鍙插瓧娈碉紝鏂伴€昏緫浣跨敤 receiptType锛?
      */
     private Long optType;
 
     /**
-     * 订单号
+     * 璁㈠崟鍙?
      */
     private String bizOrderNo;
     /**
-     * 对接商户
+     * 瀵规帴鍟嗘埛
      */
     private Long merchantId;
     /**
-     * 仓库id
+     * 浠撳簱id
      */
-    @NotNull(message = "仓库不能为空", groups = { AddGroup.class, EditGroup.class })
+    @NotNull(message = "浠撳簱涓嶈兘涓虹┖", groups = { AddGroup.class, EditGroup.class })
     private Long warehouseId;
 
     /**
-     * 入库类型 1采购入库 2领料返库 3其他入库
+     * 鍏ュ簱绫诲瀷 1閲囪喘鍏ュ簱 2棰嗘枡杩斿簱 3鍏朵粬鍏ュ簱
      */
     private Integer receiptType;
 
     /**
-     * 来源单ID
+     * 鏉ユ簮鍗旾D
      */
     private Long sourceOrderId;
 
     /**
-     * 来源单号
+     * 鏉ユ簮鍗曞彿
      */
     private String sourceOrderNo;
 
     /**
-     * 操作数量（实际入库数量）
+     * 鎿嶄綔鏁伴噺锛堝疄闄呭叆搴撴暟閲忥級
      */
     private java.math.BigDecimal operatedQuantity;
+
+    private Integer receiveStatus;
+
+    private Integer qcStatus;
+
+    private String logisticsNo;
 
 }

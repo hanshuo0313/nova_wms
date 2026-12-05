@@ -11,7 +11,7 @@ import java.io.Serializable;
 import java.math.BigDecimal;
 
 /**
- * 库存视图对象 wms_inventory
+ * 搴撳瓨瑙嗗浘瀵硅薄 wms_inventory
  *
  * @author zcc
  * @date 2024-07-19
@@ -27,65 +27,124 @@ public class InventoryVo implements Serializable {
     /**
      *
      */
-    @ExcelProperty(value = "")
+    @ExcelProperty(value = "ID")
     private Long id;
 
     /**
-     * 规格ID
+     * 瑙勬牸ID
      */
-    @ExcelProperty(value = "规格ID")
+    @ExcelProperty(value = "瑙勬牸ID")
     private Long skuId;
 
+    private Long purchaseOrderId;
+
     /**
-     * 所属仓库
+     * 鎵€灞炰粨搴?
      */
-    @ExcelProperty(value = "所属仓库")
+    @ExcelProperty(value = "鎵€灞炰粨搴?")
     private Long warehouseId;
 
     /**
-     * 仓库名称
+     * 浠撳簱鍚嶇О
      */
-    @ExcelProperty(value = "仓库")
+    @ExcelProperty(value = "浠撳簱")
     private String warehouseName;
 
     /**
-     * 库位编号
+     * 搴撲綅缂栧彿
      */
-    @ExcelProperty(value = "库位编号")
+    @ExcelProperty(value = "搴撲綅缂栧彿")
     private String stockCode;
 
     /**
-     * 库存
+     * 批次号
      */
-    @ExcelProperty(value = "库存")
+    @ExcelProperty(value = "批次号")
+    private String batchNo;
+
+    /**
+     * 质量状态：1合格 2质检不合格
+     */
+    @ExcelProperty(value = "质量状态", converter = com.ruoyi.common.excel.convert.ExcelDictConvert.class)
+    @com.ruoyi.common.excel.annotation.ExcelDictFormat(readConverterExp = "1=合格,2=质检不合格")
+    private Integer qualityStatus;
+
+    /**
+     * 不合格原因
+     */
+    @ExcelProperty(value = "不合格原因")
+    private String defectReason;
+
+    /**
+     * 搴撳瓨
+     */
+    @ExcelProperty(value = "搴撳瓨")
     private BigDecimal quantity;
 
     /**
-     * 锁定库存
+     * 閿佸畾搴撳瓨
      */
+    @ExcelProperty(value = "锁定数量")
     private BigDecimal lockedQuantity;
 
     /**
-     * 可用库存 = 库存 - 锁定
+     * 鍙敤搴撳瓨 = 搴撳瓨 - 閿佸畾
      */
+    @ExcelProperty(value = "可用数量")
     private BigDecimal availableQuantity;
 
     /**
-     * 动碰次数
+     * 鍔ㄧ娆℃暟
      */
-    @ExcelProperty(value = "动碰次数")
+    @ExcelProperty(value = "鍔ㄧ娆℃暟")
     private Integer moveCount;
 
     /**
-     * 供应商名称
+     * 物料编码（导出展示用）
      */
-    @ExcelProperty(value = "供应商")
+    @ExcelProperty(value = "物料编码")
+    private String itemCode;
+
+    /**
+     * 物料名称（导出展示用）
+     */
+    @ExcelProperty(value = "物料名称")
+    private String itemName;
+
+    /**
+     * 型号（导出展示用）
+     */
+    @ExcelProperty(value = "型号")
+    private String itemModel;
+
+    /**
+     * 规格名称（导出展示用）
+     */
+    @ExcelProperty(value = "规格名称")
+    private String skuName;
+
+    /**
+     * 规格：长*宽*高（导出展示用）
+     */
+    @ExcelProperty(value = "规格")
+    private String spec;
+
+    /**
+     * 体积（导出展示用）
+     */
+    @ExcelProperty(value = "体积(m³)")
+    private BigDecimal volume;
+
+    /**
+     * 渚涘簲鍟嗗悕绉?
+     */
+    @ExcelProperty(value = "渚涘簲鍟?")
     private String supplierName;
 
     /**
-     * 备注
+     * 澶囨敞
      */
-    @ExcelProperty(value = "备注")
+    @ExcelProperty(value = "澶囨敞")
     private String remark;
 
     private ItemSkuVo itemSku;

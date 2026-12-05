@@ -14,6 +14,8 @@ import com.ruoyi.wms.domain.entity.MovementOrder;
 import com.ruoyi.wms.domain.vo.MovementOrderDetailVo;
 import com.ruoyi.wms.mapper.MovementOrderDetailMapper;
 import com.ruoyi.wms.mapper.MovementOrderMapper;
+import com.ruoyi.wms.mapper.WarehouseMapper;
+import com.ruoyi.wms.utils.WarehouseScopeUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,6 +38,7 @@ public class MovementOrderDetailService extends ServiceImpl<MovementOrderDetailM
     private final MovementOrderDetailMapper movementOrderDetailMapper;
     private final ItemSkuService itemSkuService;
     private final MovementOrderMapper movementOrderMapper;
+    private final WarehouseMapper warehouseMapper;
 
     private void fillExtra(List<MovementOrderDetailVo> list) {
         if (CollUtil.isEmpty(list)) {
@@ -44,17 +47,36 @@ public class MovementOrderDetailService extends ServiceImpl<MovementOrderDetailM
         itemSkuService.setItemSkuMap(list);
         java.util.Set<Long> orderIds = list.stream().map(MovementOrderDetailVo::getOrderId)
             .filter(java.util.Objects::nonNull).collect(java.util.stream.Collectors.toSet());
-        if (orderIds.isEmpty()) {
-            return;
-        }
-        java.util.Map<Long, MovementOrder> orderMap = movementOrderMapper.selectBatchIds(orderIds).stream()
-            .collect(java.util.stream.Collectors.toMap(MovementOrder::getId, o -> o, (a, b) -> a));
+        java.util.Map<Long, MovementOrder> orderMap = orderIds.isEmpty()
+            ? java.util.Collections.emptyMap()
+            : movementOrderMapper.selectBatchIds(orderIds).stream()
+                .collect(java.util.stream.Collectors.toMap(MovementOrder::getId, o -> o, (a, b) -> a));
         list.forEach(d -> {
             MovementOrder order = orderMap.get(d.getOrderId());
             if (order != null) {
                 d.setOrderNo(order.getOrderNo());
                 d.setOrderStatus(order.getOrderStatus());
             }
+        });
+        // 填充源/目标仓库名称（导出展示用）
+        java.util.Set<Long> warehouseIds = new java.util.HashSet<>();
+        list.forEach(d -> {
+            if (d.getSourceWarehouseId() != null) {
+                warehouseIds.add(d.getSourceWarehouseId());
+            }
+            if (d.getTargetWarehouseId() != null) {
+                warehouseIds.add(d.getTargetWarehouseId());
+            }
+        });
+        if (warehouseIds.isEmpty()) {
+            return;
+        }
+        java.util.Map<Long, String> warehouseMap = warehouseMapper.selectBatchIds(warehouseIds).stream()
+            .collect(java.util.stream.Collectors.toMap(com.ruoyi.wms.domain.entity.Warehouse::getId,
+                com.ruoyi.wms.domain.entity.Warehouse::getWarehouseName));
+        list.forEach(d -> {
+            d.setSourceWarehouseName(warehouseMap.get(d.getSourceWarehouseId()));
+            d.setTargetWarehouseName(warehouseMap.get(d.getTargetWarehouseId()));
         });
     }
 
@@ -93,6 +115,10 @@ public class MovementOrderDetailService extends ServiceImpl<MovementOrderDetailM
         lqw.eq(bo.getQuantity() != null, MovementOrderDetail::getQuantity, bo.getQuantity());
         lqw.eq(bo.getSourceWarehouseId() != null, MovementOrderDetail::getSourceWarehouseId, bo.getSourceWarehouseId());
         lqw.eq(bo.getTargetWarehouseId() != null, MovementOrderDetail::getTargetWarehouseId, bo.getTargetWarehouseId());
+        // 仓库数据权限过滤（来源仓库或目标仓库在权限范围内）
+        List<Long> warehouseScopeIds = WarehouseScopeUtils.getWarehouseIds();
+        lqw.and(CollUtil.isNotEmpty(warehouseScopeIds), w -> w.in(MovementOrderDetail::getSourceWarehouseId, warehouseScopeIds)
+            .or().in(MovementOrderDetail::getTargetWarehouseId, warehouseScopeIds));
         return lqw;
     }
 

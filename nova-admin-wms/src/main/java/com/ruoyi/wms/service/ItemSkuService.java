@@ -60,7 +60,7 @@ public class ItemSkuService extends ServiceImpl<ItemSkuMapper, ItemSku> {
 
     public TableDataInfo<ItemSkuMapVo> queryPageList(ItemSkuBo bo, PageQuery pageQuery) {
         //开始查sku（同时应用当前用户的仓库数据权限）
-        IPage<ItemSkuMapVo> result = itemSkuMapper.selectByBo(pageQuery.build(), bo, WarehouseScopeUtils.getWarehouseIds());
+        IPage<ItemSkuMapVo> result = itemSkuMapper.selectByBo(pageQuery.build(), bo, java.util.Collections.emptyList());
         return TableDataInfo.build(result);
     }
 
@@ -141,8 +141,40 @@ public class ItemSkuService extends ServiceImpl<ItemSkuMapper, ItemSku> {
      */
     @Transactional
     public void saveOrUpdateBatchByBo(List<ItemSkuBo> sku) {
+        for (ItemSkuBo bo : sku) {
+            normalizeSpec(bo);
+        }
         List<ItemSku> itemSkuList = MapstructUtils.convert(sku, ItemSku.class);
         saveOrUpdateBatch(itemSkuList);
+    }
+
+    /**
+     * 规格统一为 长*宽*高（m），体积=长*宽*高（m³）
+     */
+    private void normalizeSpec(ItemSkuBo bo) {
+        String spec = bo.getSpec();
+        if (spec != null && !spec.trim().isEmpty()) {
+            String[] parts = spec.trim().split("\\*");
+            if (parts.length >= 3) {
+                try {
+                    bo.setLength(new java.math.BigDecimal(parts[0].trim()));
+                    bo.setWidth(new java.math.BigDecimal(parts[1].trim()));
+                    bo.setHeight(new java.math.BigDecimal(parts[2].trim()));
+                } catch (NumberFormatException ignored) {
+                }
+            }
+        }
+        if ((bo.getSpec() == null || bo.getSpec().trim().isEmpty())
+            && bo.getLength() != null && bo.getWidth() != null && bo.getHeight() != null) {
+            bo.setSpec(bo.getLength().stripTrailingZeros().toPlainString() + "*"
+                + bo.getWidth().stripTrailingZeros().toPlainString() + "*"
+                + bo.getHeight().stripTrailingZeros().toPlainString());
+        }
+        if (bo.getLength() != null && bo.getWidth() != null && bo.getHeight() != null) {
+            // 长宽高单位 cm，体积换算为 m³
+            bo.setVolume(bo.getLength().multiply(bo.getWidth()).multiply(bo.getHeight())
+                .divide(new java.math.BigDecimal("1000000"), 3, java.math.RoundingMode.HALF_UP));
+        }
     }
 
     public void setItemId(List<ItemSkuBo> itemSkuList,Long itemId) {

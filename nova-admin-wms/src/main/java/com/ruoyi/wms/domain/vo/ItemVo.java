@@ -129,18 +129,35 @@ public class ItemVo implements Serializable {
     /**
      * 类别名称（列表展示用）
      */
+    @ExcelProperty(value = "分类名称")
     private String itemCategoryName;
 
     /**
      * 主规格（列表展示用，取该物料第一个规格）
      */
     private Long skuId;
+
+    @ExcelProperty(value = "规格名称")
     private String skuName;
+
+    /**
+     * 规格：长*宽*高
+     */
+    @ExcelProperty(value = "规格")
+    private String skuSpec;
+
     private BigDecimal length;
     private BigDecimal width;
     private BigDecimal height;
+
+    @ExcelProperty(value = "体积(m³)")
     private BigDecimal volume;
+
+    @ExcelProperty(value = "毛重(kg)")
     private BigDecimal grossWeight;
+
+    @ExcelProperty(value = "净重(kg)")
     private BigDecimal netWeight;
+
     private BigDecimal costPrice;
 }

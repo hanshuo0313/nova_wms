@@ -55,20 +55,34 @@ public class InventoryService extends ServiceImpl<InventoryMapper, Inventory> {
 
     /**
      * 查询库存列表
+     * <p>与列表查询使用同一套联表查询，带出仓库名称、物料/型号、规格、批次、质量状态等信息，
+     * 并在 SQL 中应用当前登录用户的仓库数据权限，供导出等不分页场景使用。</p>
      */
     public List<InventoryVo> queryList(InventoryBo bo) {
-        LambdaQueryWrapper<Inventory> lqw = buildQueryWrapper(bo);
-        List<InventoryVo> vos = inventoryMapper.selectVoList(lqw);
-        if(CollUtil.isNotEmpty(vos)){
-            Set<Long> skuIds = vos.stream().map(InventoryVo::getSkuId).collect(Collectors.toSet());
-            Map<Long, ItemSkuMapVo> itemSkuMap = itemSkuService.queryItemSkuMapVosByIds(skuIds);
-            vos.forEach(it -> {
-                ItemSkuMapVo itemSkuMapVo = itemSkuMap.get(it.getSkuId());
-                it.setItemSku(itemSkuMapVo.getItemSku());
-                it.setItem(itemSkuMapVo.getItem());
-            });
-        }
+        List<InventoryVo> vos = inventoryMapper.queryVoList(bo, WarehouseScopeUtils.getWarehouseIds());
+        fillItemSkuInfo(vos);
         return vos;
+    }
+
+    /**
+     * 填充物料/规格平铺字段（导出展示用）
+     */
+    private void fillItemSkuInfo(List<InventoryVo> list) {
+        if (CollUtil.isEmpty(list)) {
+            return;
+        }
+        list.forEach(vo -> {
+            if (vo.getItemSku() != null) {
+                vo.setSkuName(vo.getItemSku().getSkuName());
+                vo.setSpec(vo.getItemSku().getSpec());
+                vo.setVolume(vo.getItemSku().getVolume());
+            }
+            if (vo.getItem() != null) {
+                vo.setItemCode(vo.getItem().getItemCode());
+                vo.setItemName(vo.getItem().getItemName());
+                vo.setItemModel(vo.getItem().getItemModel());
+            }
+        });
     }
 
     private LambdaQueryWrapper<Inventory> buildQueryWrapper(InventoryBo bo) {
@@ -137,7 +151,8 @@ public class InventoryService extends ServiceImpl<InventoryMapper, Inventory> {
      * PAD 库存查询：按仓库 + SKU 汇总库存数量
      */
     public TableDataInfo<InventoryVo> querySummaryPage(InventoryBo bo, PageQuery pageQuery) {
-        return TableDataInfo.build(inventoryMapper.selectSummaryPage(pageQuery.build(), bo));
+        return TableDataInfo.build(inventoryMapper.selectSummaryPage(pageQuery.build(), bo,
+            com.ruoyi.wms.utils.WarehouseScopeUtils.getWarehouseIds()));
     }
 
     /**
@@ -235,6 +250,7 @@ public class InventoryService extends ServiceImpl<InventoryMapper, Inventory> {
         inventoryMapper.delete(Wrappers.<Inventory>lambdaQuery().le(Inventory::getQuantity, BigDecimal.ZERO));
         // 盘点后刷新库位状态
         details.forEach(d -> refreshLocationStatuses(d.getWarehouseId(), d.getStockCode()));
+        details.forEach(d -> refreshLocationVolumes(java.util.Collections.singletonList(d)));
     }
 
     @Transactional
@@ -280,6 +296,7 @@ public class InventoryService extends ServiceImpl<InventoryMapper, Inventory> {
         if (updateList.size() > 0) {
             updateBatchById(updateList);
         }
+        details.forEach(d -> refreshLocationVolumes(java.util.Collections.singletonList(d)));
     }
 
     /**
@@ -394,6 +411,7 @@ public class InventoryService extends ServiceImpl<InventoryMapper, Inventory> {
         }
         // 出库后刷新库位状态（无库存则置为空闲）
         details.forEach(d -> refreshLocationStatuses(d.getWarehouseId(), d.getStockCode()));
+        details.forEach(d -> refreshLocationVolumes(java.util.Collections.singletonList(d)));
     }
 
     /**
@@ -401,15 +419,23 @@ public class InventoryService extends ServiceImpl<InventoryMapper, Inventory> {
      */
     @Transactional
     public List<Allocation> allocate(Long warehouseId, Long skuId, BigDecimal quantity) {
-        return allocate(warehouseId, skuId, quantity, null);
+        return allocate(warehouseId, skuId, quantity, null, null, null, false);
     }
 
     public List<Allocation> allocate(Long warehouseId, Long skuId, BigDecimal quantity, String stockCodePrefix) {
+        return allocate(warehouseId, skuId, quantity, stockCodePrefix, null, null, false);
+    }
+
+    public List<Allocation> allocate(Long warehouseId, Long skuId, BigDecimal quantity, String stockCodePrefix,
+                                     Integer qualityStatus, Long purchaseOrderId, boolean fifoBatch) {
         List<Inventory> rows = inventoryMapper.selectList(Wrappers.<Inventory>lambdaQuery()
             .eq(Inventory::getWarehouseId, warehouseId)
             .eq(Inventory::getSkuId, skuId)
+            .eq(qualityStatus != null, Inventory::getQualityStatus, qualityStatus)
+            .eq(purchaseOrderId != null, Inventory::getPurchaseOrderId, purchaseOrderId)
             .likeRight(org.apache.commons.lang3.StringUtils.isNotBlank(stockCodePrefix), Inventory::getStockCode, stockCodePrefix)
             .gt(Inventory::getQuantity, BigDecimal.ZERO)
+            .orderByAsc(fifoBatch, Inventory::getBatchNo)
             .orderByAsc(Inventory::getStockCode)
             .last("for update"));
         BigDecimal remaining = quantity == null ? BigDecimal.ZERO : quantity;
@@ -577,9 +603,16 @@ public class InventoryService extends ServiceImpl<InventoryMapper, Inventory> {
     }
 
     public BigDecimal availableQuantity(Long warehouseId, Long skuId, String stockCodePrefix) {
+        return availableQuantity(warehouseId, skuId, stockCodePrefix, null, null);
+    }
+
+    public BigDecimal availableQuantity(Long warehouseId, Long skuId, String stockCodePrefix,
+                                        Integer qualityStatus, Long purchaseOrderId) {
         List<Inventory> list = inventoryMapper.selectList(Wrappers.<Inventory>lambdaQuery()
             .eq(warehouseId != null, Inventory::getWarehouseId, warehouseId)
             .eq(skuId != null, Inventory::getSkuId, skuId)
+            .eq(qualityStatus != null, Inventory::getQualityStatus, qualityStatus)
+            .eq(purchaseOrderId != null, Inventory::getPurchaseOrderId, purchaseOrderId)
             .likeRight(org.apache.commons.lang3.StringUtils.isNotBlank(stockCodePrefix), Inventory::getStockCode, stockCodePrefix));
         BigDecimal total = BigDecimal.ZERO;
         for (Inventory row : list) {
@@ -588,6 +621,86 @@ public class InventoryService extends ServiceImpl<InventoryMapper, Inventory> {
             total = total.add(qty.subtract(locked));
         }
         return total;
+    }
+
+    public void assignBatch(Long warehouseId, Long skuId, String stockCode, String batchNo, Integer qualityStatus) {
+        assignBatch(warehouseId, skuId, stockCode, batchNo, qualityStatus, null);
+    }
+
+    public void assignBatch(Long warehouseId, Long skuId, String stockCode, String batchNo, Integer qualityStatus,
+                            Long purchaseOrderId) {
+        if (warehouseId == null || skuId == null || stockCode == null || stockCode.isEmpty()) {
+            return;
+        }
+        List<Inventory> rows = inventoryMapper.selectList(Wrappers.<Inventory>lambdaQuery()
+            .eq(Inventory::getWarehouseId, warehouseId)
+            .eq(Inventory::getSkuId, skuId)
+            .eq(Inventory::getStockCode, stockCode));
+        for (Inventory row : rows) {
+            row.setBatchNo(batchNo);
+            row.setQualityStatus(qualityStatus);
+            if (purchaseOrderId != null) {
+                row.setPurchaseOrderId(purchaseOrderId);
+            }
+            inventoryMapper.updateById(row);
+        }
+    }
+
+    /**
+     * 重新计算货位可用体积：最大体积 - 当前货位库存占用体积；货位为空时恢复最大体积。
+     */
+    public void refreshLocationVolume(Long warehouseId, String stockCode) {
+        if (warehouseId == null || stockCode == null || stockCode.isEmpty()) {
+            return;
+        }
+        InventoryLocation location = inventoryLocationMapper.selectOne(Wrappers.<InventoryLocation>lambdaQuery()
+            .eq(InventoryLocation::getWarehouseId, warehouseId)
+            .eq(InventoryLocation::getStockCode, stockCode)
+            .last("limit 1"));
+        if (location == null) {
+            return;
+        }
+        BigDecimal max = location.getVolume();
+        if (max == null) {
+            if (location.getLength() != null && location.getWidth() != null && location.getHeight() != null) {
+                max = location.getLength().multiply(location.getWidth()).multiply(location.getHeight());
+            }
+        }
+        if (max == null) {
+            return;
+        }
+        List<Inventory> rows = inventoryMapper.selectList(Wrappers.<Inventory>lambdaQuery()
+            .eq(Inventory::getWarehouseId, warehouseId)
+            .eq(Inventory::getStockCode, stockCode));
+        BigDecimal used = BigDecimal.ZERO;
+        for (Inventory row : rows) {
+            BigDecimal qty = row.getQuantity() == null ? BigDecimal.ZERO : row.getQuantity();
+            if (qty.signum() <= 0 || row.getSkuId() == null) {
+                continue;
+            }
+            com.ruoyi.wms.domain.entity.ItemSku sku = itemSkuService.getById(row.getSkuId());
+            if (sku != null && sku.getVolume() != null) {
+                used = used.add(qty.multiply(sku.getVolume()));
+            }
+        }
+        BigDecimal available = max.subtract(used).max(BigDecimal.ZERO).setScale(3, java.math.RoundingMode.HALF_UP);
+        inventoryLocationMapper.update(null, Wrappers.<InventoryLocation>lambdaUpdate()
+            .eq(InventoryLocation::getId, location.getId())
+            .set(InventoryLocation::getAvailableVolume, available));
+    }
+
+    public void refreshLocationVolumes(Collection<? extends BaseOrderDetailBo> details) {
+        if (details == null) {
+            return;
+        }
+        for (BaseOrderDetailBo detail : details) {
+            if (detail.getStockCode() == null) {
+                continue;
+            }
+            for (String code : detail.getStockCode().split(",")) {
+                refreshLocationVolume(detail.getWarehouseId(), code.trim());
+            }
+        }
     }
 
     public boolean existsByWarehouseId(Long warehouseId) {

@@ -28,7 +28,7 @@ public class GlossaryVo implements Serializable {
     /**
      *
      */
-    @ExcelProperty(value = "")
+    @ExcelProperty(value = "ID")
     private Long id;
 
     /**

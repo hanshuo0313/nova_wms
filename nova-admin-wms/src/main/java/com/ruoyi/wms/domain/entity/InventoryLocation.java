@@ -36,6 +36,8 @@ public class InventoryLocation extends BaseEntity {
      */
     private String stockCode;
 
+    private Integer areaType;
+
     /**
      * 货架号
      */
@@ -70,6 +72,8 @@ public class InventoryLocation extends BaseEntity {
      * 容积(cm³)
      */
     private java.math.BigDecimal volume;
+
+    private java.math.BigDecimal availableVolume;
     /**
      * 库位状态：1：空闲、2：使用中
      */

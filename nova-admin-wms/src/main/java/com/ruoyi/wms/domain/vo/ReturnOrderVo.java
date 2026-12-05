@@ -28,6 +28,8 @@ public class ReturnOrderVo extends BaseVo {
 
     private Long purchaseOrderId;
 
+    private Integer returnType;
+
     @ExcelProperty(value = "关联采购单号")
     private String purchaseOrderNo;
 

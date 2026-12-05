@@ -13,8 +13,10 @@ import com.ruoyi.wms.domain.bo.InventoryHistoryBo;
 import com.ruoyi.wms.domain.entity.Inventory;
 import com.ruoyi.wms.domain.entity.InventoryHistory;
 import com.ruoyi.wms.domain.vo.InventoryHistoryVo;
+import com.ruoyi.wms.domain.vo.ItemSkuMapVo;
 import com.ruoyi.wms.mapper.InventoryHistoryMapper;
 import com.ruoyi.wms.mapper.InventoryMapper;
+import com.ruoyi.wms.mapper.WarehouseMapper;
 import com.ruoyi.wms.utils.WarehouseScopeUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -36,6 +38,8 @@ public class InventoryHistoryService extends ServiceImpl<InventoryHistoryMapper,
 
     private final InventoryMapper inventoryMapper;
     private final InventoryHistoryMapper inventoryHistoryMapper;
+    private final ItemSkuService itemSkuService;
+    private final WarehouseMapper warehouseMapper;
 
     public void saveInventoryHistory(BaseOrderBo<? extends BaseOrderDetailBo> bo,Integer orderType,Boolean isAdd){
         List<InventoryHistory> inventoryHistoryList = new LinkedList<>();
@@ -103,7 +107,45 @@ public class InventoryHistoryService extends ServiceImpl<InventoryHistoryMapper,
      */
     public List<InventoryHistoryVo> queryList(InventoryHistoryBo bo) {
         LambdaQueryWrapper<InventoryHistory> lqw = buildQueryWrapper(bo);
-        return inventoryHistoryMapper.selectVoList(lqw);
+        List<InventoryHistoryVo> list = inventoryHistoryMapper.selectVoList(lqw);
+        fillExtra(list);
+        return list;
+    }
+
+    /**
+     * 填充仓库名称、物料/规格平铺字段（导出展示用）
+     */
+    private void fillExtra(List<InventoryHistoryVo> list) {
+        if (list == null || list.isEmpty()) {
+            return;
+        }
+        Set<Long> warehouseIds = list.stream().map(InventoryHistoryVo::getWarehouseId)
+            .filter(Objects::nonNull).collect(Collectors.toSet());
+        Map<Long, String> warehouseMap = warehouseIds.isEmpty()
+            ? Collections.emptyMap()
+            : warehouseMapper.selectBatchIds(warehouseIds).stream()
+                .collect(Collectors.toMap(com.ruoyi.wms.domain.entity.Warehouse::getId,
+                    com.ruoyi.wms.domain.entity.Warehouse::getWarehouseName));
+        Set<Long> skuIds = list.stream().map(InventoryHistoryVo::getSkuId)
+            .filter(Objects::nonNull).collect(Collectors.toSet());
+        Map<Long, ItemSkuMapVo> skuMap = skuIds.isEmpty()
+            ? Collections.emptyMap()
+            : itemSkuService.queryItemSkuMapVosByIds(skuIds);
+        list.forEach(vo -> {
+            vo.setWarehouseName(warehouseMap.get(vo.getWarehouseId()));
+            ItemSkuMapVo skuMapVo = skuMap.get(vo.getSkuId());
+            if (skuMapVo != null) {
+                if (skuMapVo.getItemSku() != null) {
+                    vo.setSkuName(skuMapVo.getItemSku().getSkuName());
+                    vo.setSpec(skuMapVo.getItemSku().getSpec());
+                }
+                if (skuMapVo.getItem() != null) {
+                    vo.setItemCode(skuMapVo.getItem().getItemCode());
+                    vo.setItemName(skuMapVo.getItem().getItemName());
+                    vo.setItemModel(skuMapVo.getItem().getItemModel());
+                }
+            }
+        });
     }
 
     private LambdaQueryWrapper<InventoryHistory> buildQueryWrapper(InventoryHistoryBo bo) {
@@ -114,6 +156,12 @@ public class InventoryHistoryService extends ServiceImpl<InventoryHistoryMapper,
         lqw.eq(bo.getSkuId() != null, InventoryHistory::getSkuId, bo.getSkuId());
         lqw.eq(bo.getQuantity() != null, InventoryHistory::getQuantity, bo.getQuantity());
         lqw.eq(bo.getWarehouseId() != null, InventoryHistory::getWarehouseId, bo.getWarehouseId());
+        lqw.eq(com.ruoyi.common.core.utils.StringUtils.isNotBlank(bo.getOrderNo()),
+            InventoryHistory::getOrderNo, bo.getOrderNo());
+        lqw.ge(com.ruoyi.common.core.utils.StringUtils.isNotBlank(bo.getStartTime()),
+            InventoryHistory::getCreateTime, bo.getStartTime());
+        lqw.le(com.ruoyi.common.core.utils.StringUtils.isNotBlank(bo.getEndTime()),
+            InventoryHistory::getCreateTime, bo.getEndTime());
         // 仓库数据权限过滤
         List<Long> warehouseScopeIds = WarehouseScopeUtils.getWarehouseIds();
         lqw.in(!warehouseScopeIds.isEmpty(), InventoryHistory::getWarehouseId, warehouseScopeIds);

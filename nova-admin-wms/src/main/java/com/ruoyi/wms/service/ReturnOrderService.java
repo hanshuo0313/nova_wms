@@ -55,12 +55,17 @@ public class ReturnOrderService {
     private final ItemSkuService itemSkuService;
     private final ShipmentOrderService shipmentOrderService;
     private final com.ruoyi.wms.mapper.ShipmentOrderMapper shipmentOrderMapper;
+    private final com.ruoyi.wms.service.ReceivingTaskService receivingTaskService;
 
     public TableDataInfo<ReturnOrderVo> queryPageList(ReturnOrderBo bo, PageQuery pageQuery) {
         LambdaQueryWrapper<ReturnOrder> lqw = Wrappers.lambdaQuery();
         lqw.like(StrUtil.isNotBlank(bo.getOrderNo()), ReturnOrder::getOrderNo, bo.getOrderNo());
         lqw.eq(bo.getOrderStatus() != null, ReturnOrder::getOrderStatus, bo.getOrderStatus());
+        lqw.eq(bo.getReturnType() != null, ReturnOrder::getReturnType, bo.getReturnType());
         lqw.eq(bo.getPurchaseOrderId() != null, ReturnOrder::getPurchaseOrderId, bo.getPurchaseOrderId());
+        lqw.eq(bo.getWarehouseId() != null, ReturnOrder::getWarehouseId, bo.getWarehouseId());
+        List<Long> warehouseScopeIds = com.ruoyi.wms.utils.WarehouseScopeUtils.getWarehouseIds();
+        lqw.in(!warehouseScopeIds.isEmpty(), ReturnOrder::getWarehouseId, warehouseScopeIds);
         lqw.orderByDesc(ReturnOrder::getCreateTime);
         Page<ReturnOrderVo> page = returnOrderMapper.selectVoPage(pageQuery.build(), lqw);
         return TableDataInfo.build(page);
@@ -92,6 +97,10 @@ public class ReturnOrderService {
      * 可退货明细（excludeOrderId：编辑时排除当前退货单自身的已退数量）
      */
     public List<ReturnOrderDetailVo> availableDetails(Long purchaseOrderId, Long excludeOrderId) {
+        return availableDetails(purchaseOrderId, excludeOrderId, null);
+    }
+
+    public List<ReturnOrderDetailVo> availableDetails(Long purchaseOrderId, Long excludeOrderId, Integer returnType) {
         PurchaseOrder purchaseOrder = purchaseOrderMapper.selectById(purchaseOrderId);
         Assert.notNull(purchaseOrder, "采购单不存在");
         List<PurchaseOrderDetail> poDetails = purchaseOrderDetailMapper.selectList(
@@ -124,6 +133,22 @@ public class ReturnOrderService {
             BigDecimal actual = poDetail.getActualQuantity() == null ? BigDecimal.ZERO : poDetail.getActualQuantity();
             BigDecimal returned = returnedMap.getOrDefault(poDetail.getId(), BigDecimal.ZERO);
             BigDecimal available = actual.subtract(returned);
+            if (returnType != null && returnType == 1) {
+                // 不良品退货：只能退该采购单对应 SKU 的不良品库存
+                java.util.List<com.ruoyi.wms.domain.entity.Inventory> defectives = inventoryService.list(
+                    Wrappers.<com.ruoyi.wms.domain.entity.Inventory>lambdaQuery()
+                        .eq(com.ruoyi.wms.domain.entity.Inventory::getWarehouseId, purchaseOrder.getWarehouseId())
+                        .eq(com.ruoyi.wms.domain.entity.Inventory::getSkuId, poDetail.getSkuId())
+                        .eq(com.ruoyi.wms.domain.entity.Inventory::getPurchaseOrderId, purchaseOrderId)
+                        .eq(com.ruoyi.wms.domain.entity.Inventory::getQualityStatus, 2));
+                BigDecimal defectiveAvailable = BigDecimal.ZERO;
+                for (com.ruoyi.wms.domain.entity.Inventory inv : defectives) {
+                    BigDecimal qty = inv.getQuantity() == null ? BigDecimal.ZERO : inv.getQuantity();
+                    BigDecimal locked = inv.getLockedQuantity() == null ? BigDecimal.ZERO : inv.getLockedQuantity();
+                    defectiveAvailable = defectiveAvailable.add(qty.subtract(locked));
+                }
+                available = available.min(defectiveAvailable);
+            }
             if (available.signum() <= 0) {
                 continue;
             }
@@ -141,6 +166,27 @@ public class ReturnOrderService {
             detailVo.setMaxQuantity(available);
             detailVo.setReturnQuantity(available);
             detailVo.setRemark("可退数量：" + available.stripTrailingZeros().toPlainString());
+            // 批次信息：取该仓库该 SKU 的库存批次
+            java.util.List<com.ruoyi.wms.domain.entity.Inventory> inventories = inventoryService.list(
+                Wrappers.<com.ruoyi.wms.domain.entity.Inventory>lambdaQuery()
+                    .eq(com.ruoyi.wms.domain.entity.Inventory::getWarehouseId, purchaseOrder.getWarehouseId())
+                    .eq(com.ruoyi.wms.domain.entity.Inventory::getSkuId, poDetail.getSkuId()));
+            java.util.LinkedHashSet<String> batches = new java.util.LinkedHashSet<>();
+            String defectReason = null;
+            for (com.ruoyi.wms.domain.entity.Inventory inv : inventories) {
+                if (inv.getBatchNo() != null && !inv.getBatchNo().isEmpty()) {
+                    batches.add(inv.getBatchNo());
+                }
+                if (inv.getQualityStatus() != null && inv.getQualityStatus() == 2 && defectReason == null) {
+                    defectReason = inv.getDefectReason();
+                }
+            }
+            if (!batches.isEmpty()) {
+                detailVo.setBatchNo(String.join(",", batches));
+            }
+            if (defectReason != null) {
+                detailVo.setRemark("质检不合格：" + defectReason + "；" + detailVo.getRemark());
+            }
             result.add(detailVo);
         }
         return result;
@@ -151,12 +197,17 @@ public class ReturnOrderService {
         validateOrderNo(bo.getOrderNo(), null);
         PurchaseOrder purchaseOrder = purchaseOrderMapper.selectById(bo.getPurchaseOrderId());
         Assert.notNull(purchaseOrder, "关联采购单不存在");
+        Assert.isTrue(com.ruoyi.wms.utils.WarehouseScopeUtils.contains(
+            bo.getWarehouseId() != null ? bo.getWarehouseId() : purchaseOrder.getWarehouseId()), "无权操作该仓库的退货单");
         validateDetails(bo.getPurchaseOrderId(), bo.getDetails());
 
+        if (bo.getReturnType() == null) {
+            bo.setReturnType(2);
+        }
         ReturnOrder order = MapstructUtils.convert(bo, ReturnOrder.class);
         order.setOrderStatus(ServiceConstants.ReturnOrderStatus.PENDING);
         order.setPurchaseOrderNo(purchaseOrder.getOrderNo());
-        order.setWarehouseId(purchaseOrder.getWarehouseId());
+        order.setWarehouseId(bo.getWarehouseId() != null ? bo.getWarehouseId() : purchaseOrder.getWarehouseId());
         order.setTotalQuantity(sum(bo.getDetails()));
         returnOrderMapper.insert(order);
         saveDetails(order.getId(), bo.getDetails());
@@ -179,7 +230,7 @@ public class ReturnOrderService {
         ReturnOrder update = MapstructUtils.convert(bo, ReturnOrder.class);
         update.setPurchaseOrderId(db.getPurchaseOrderId());
         update.setPurchaseOrderNo(db.getPurchaseOrderNo());
-        update.setWarehouseId(db.getWarehouseId());
+        update.setWarehouseId(bo.getWarehouseId() != null ? bo.getWarehouseId() : db.getWarehouseId());
         update.setTotalQuantity(sum(bo.getDetails()));
         returnOrderMapper.updateById(update);
         returnOrderDetailMapper.delete(Wrappers.<ReturnOrderDetail>lambdaQuery()
@@ -210,7 +261,8 @@ public class ReturnOrderService {
             detailBo.setSkuId(detail.getSkuId());
             detailBo.setQuantity(detail.getReturnQuantity());
             detailBo.setWarehouseId(order.getWarehouseId());
-            detailBo.setStockCode(currentStockCode(order.getWarehouseId(), detail.getSkuId()));
+            // 退货出库由确认配货按所选仓库可用库存分配货位，不再指定 return 开头货位
+            detailBo.setStockCode(null);
             shipmentDetails.add(detailBo);
         }
         shipmentBo.setDetails(shipmentDetails);
@@ -252,10 +304,9 @@ public class ReturnOrderService {
             BigDecimal returned = poDetail.getReturnQuantity() == null ? BigDecimal.ZERO : poDetail.getReturnQuantity();
             returned = returned.add(detail.getReturnQuantity());
             poDetail.setReturnQuantity(returned);
-            BigDecimal inbound = poDetail.getInboundQuantity() == null ? BigDecimal.ZERO : poDetail.getInboundQuantity();
-            poDetail.setActualQuantity(inbound.subtract(returned));
             purchaseOrderDetailMapper.updateById(poDetail);
         }
+        receivingTaskService.syncPurchaseQuantities(order.getPurchaseOrderId());
         returnOrderMapper.update(null, Wrappers.<ReturnOrder>lambdaUpdate()
             .eq(ReturnOrder::getId, returnOrderId)
             .set(ReturnOrder::getOrderStatus, ServiceConstants.ReturnOrderStatus.FINISH));

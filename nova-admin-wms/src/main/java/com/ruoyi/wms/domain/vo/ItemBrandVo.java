@@ -26,7 +26,7 @@ public class ItemBrandVo extends BaseVo {
     /**
      *
      */
-    @ExcelProperty(value = "")
+    @ExcelProperty(value = "ID")
     private Long id;
 
     /**

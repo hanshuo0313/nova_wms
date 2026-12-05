@@ -14,6 +14,8 @@ import com.ruoyi.wms.domain.entity.ShipmentOrder;
 import com.ruoyi.wms.domain.vo.ShipmentOrderDetailVo;
 import com.ruoyi.wms.mapper.ShipmentOrderDetailMapper;
 import com.ruoyi.wms.mapper.ShipmentOrderMapper;
+import com.ruoyi.wms.mapper.WarehouseMapper;
+import com.ruoyi.wms.utils.WarehouseScopeUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,6 +37,7 @@ public class ShipmentOrderDetailService extends ServiceImpl<ShipmentOrderDetailM
     private final ShipmentOrderDetailMapper shipmentOrderDetailMapper;
     private final ItemSkuService itemSkuService;
     private final ShipmentOrderMapper shipmentOrderMapper;
+    private final WarehouseMapper warehouseMapper;
 
     private void fillExtra(List<ShipmentOrderDetailVo> list) {
         if (CollUtil.isEmpty(list)) {
@@ -43,11 +46,10 @@ public class ShipmentOrderDetailService extends ServiceImpl<ShipmentOrderDetailM
         itemSkuService.setItemSkuMap(list);
         java.util.Set<Long> orderIds = list.stream().map(ShipmentOrderDetailVo::getOrderId)
             .filter(java.util.Objects::nonNull).collect(java.util.stream.Collectors.toSet());
-        if (orderIds.isEmpty()) {
-            return;
-        }
-        java.util.Map<Long, ShipmentOrder> orderMap = shipmentOrderMapper.selectBatchIds(orderIds).stream()
-            .collect(java.util.stream.Collectors.toMap(ShipmentOrder::getId, o -> o, (a, b) -> a));
+        java.util.Map<Long, ShipmentOrder> orderMap = orderIds.isEmpty()
+            ? java.util.Collections.emptyMap()
+            : shipmentOrderMapper.selectBatchIds(orderIds).stream()
+                .collect(java.util.stream.Collectors.toMap(ShipmentOrder::getId, o -> o, (a, b) -> a));
         list.forEach(d -> {
             ShipmentOrder order = orderMap.get(d.getOrderId());
             if (order != null) {
@@ -55,6 +57,31 @@ public class ShipmentOrderDetailService extends ServiceImpl<ShipmentOrderDetailM
                 d.setOrderStatus(order.getOrderStatus());
                 d.setOrderType(order.getShipmentType());
             }
+        });
+        // 填充仓库名称（导出展示用）
+        java.util.Set<Long> warehouseIds = list.stream()
+            .map(d -> {
+                if (d.getWarehouseId() != null) {
+                    return d.getWarehouseId();
+                }
+                ShipmentOrder order = orderMap.get(d.getOrderId());
+                return order == null ? null : order.getWarehouseId();
+            })
+            .filter(java.util.Objects::nonNull)
+            .collect(java.util.stream.Collectors.toSet());
+        if (warehouseIds.isEmpty()) {
+            return;
+        }
+        java.util.Map<Long, String> warehouseMap = warehouseMapper.selectBatchIds(warehouseIds).stream()
+            .collect(java.util.stream.Collectors.toMap(com.ruoyi.wms.domain.entity.Warehouse::getId,
+                com.ruoyi.wms.domain.entity.Warehouse::getWarehouseName));
+        list.forEach(d -> {
+            Long warehouseId = d.getWarehouseId();
+            if (warehouseId == null) {
+                ShipmentOrder order = orderMap.get(d.getOrderId());
+                warehouseId = order == null ? null : order.getWarehouseId();
+            }
+            d.setWarehouseName(warehouseMap.get(warehouseId));
         });
     }
 
@@ -93,6 +120,9 @@ public class ShipmentOrderDetailService extends ServiceImpl<ShipmentOrderDetailM
         lqw.eq(bo.getQuantity() != null, ShipmentOrderDetail::getQuantity, bo.getQuantity());
         lqw.eq(bo.getAmount() != null, ShipmentOrderDetail::getAmount, bo.getAmount());
         lqw.eq(bo.getWarehouseId() != null, ShipmentOrderDetail::getWarehouseId, bo.getWarehouseId());
+        // 仓库数据权限过滤
+        List<Long> warehouseScopeIds = WarehouseScopeUtils.getWarehouseIds();
+        lqw.in(CollUtil.isNotEmpty(warehouseScopeIds), ShipmentOrderDetail::getWarehouseId, warehouseScopeIds);
         return lqw;
     }
 

@@ -20,6 +20,7 @@ import com.ruoyi.wms.domain.entity.Inventory;
 import com.ruoyi.wms.domain.vo.CheckOrderVo;
 import com.ruoyi.wms.domain.vo.InventoryVo;
 import com.ruoyi.wms.mapper.CheckOrderMapper;
+import com.ruoyi.wms.mapper.WarehouseMapper;
 import com.ruoyi.wms.utils.WarehouseScopeUtils;
 import com.ruoyi.wms.mapper.CheckOrderDetailMapper;
 import lombok.RequiredArgsConstructor;
@@ -49,6 +50,7 @@ public class CheckOrderService {
     private final InventoryService inventoryService;
     private final InventoryHistoryService inventoryHistoryService;
     private final CheckDiffService checkDiffService;
+    private final WarehouseMapper warehouseMapper;
 
     /**
      * 查询库存盘点单据
@@ -76,7 +78,27 @@ public class CheckOrderService {
      */
     public List<CheckOrderVo> queryList(CheckOrderBo bo) {
         LambdaQueryWrapper<CheckOrder> lqw = buildQueryWrapper(bo);
-        return checkOrderMapper.selectVoList(lqw);
+        List<CheckOrderVo> list = checkOrderMapper.selectVoList(lqw);
+        fillWarehouseName(list);
+        return list;
+    }
+
+    /**
+     * 填充仓库名称（导出展示用）
+     */
+    private void fillWarehouseName(List<CheckOrderVo> list) {
+        if (list == null || list.isEmpty()) {
+            return;
+        }
+        java.util.Set<Long> warehouseIds = list.stream().map(CheckOrderVo::getWarehouseId)
+            .filter(Objects::nonNull).collect(java.util.stream.Collectors.toSet());
+        if (warehouseIds.isEmpty()) {
+            return;
+        }
+        Map<Long, String> warehouseMap = warehouseMapper.selectBatchIds(warehouseIds).stream()
+            .collect(java.util.stream.Collectors.toMap(com.ruoyi.wms.domain.entity.Warehouse::getId,
+                com.ruoyi.wms.domain.entity.Warehouse::getWarehouseName));
+        list.forEach(vo -> vo.setWarehouseName(warehouseMap.get(vo.getWarehouseId())));
     }
 
     private LambdaQueryWrapper<CheckOrder> buildQueryWrapper(CheckOrderBo bo) {
@@ -99,6 +121,7 @@ public class CheckOrderService {
      */
     @Transactional
     public void insertByBo(CheckOrderBo bo) {
+        org.springframework.util.Assert.isTrue(com.ruoyi.wms.utils.WarehouseScopeUtils.contains(bo.getWarehouseId()), "无权操作该仓库的盘点单");
         // 校验盘库单号唯一性
         validateCheckOrderNo(bo.getOrderNo());
         // 创建盘库单

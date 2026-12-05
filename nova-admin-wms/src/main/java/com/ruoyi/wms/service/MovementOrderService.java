@@ -20,6 +20,7 @@ import com.ruoyi.wms.domain.entity.MovementOrderDetail;
 import com.ruoyi.wms.domain.vo.MovementOrderVo;
 import com.ruoyi.wms.domain.vo.MovementOrderDetailVo;
 import com.ruoyi.wms.mapper.MovementOrderMapper;
+import com.ruoyi.wms.mapper.WarehouseMapper;
 import com.ruoyi.wms.utils.WarehouseScopeUtils;
 import com.ruoyi.wms.mapper.MovementOrderDetailMapper;
 import lombok.RequiredArgsConstructor;
@@ -49,6 +50,7 @@ public class MovementOrderService {
     private final InventoryService inventoryService;
     private final InventoryHistoryService inventoryHistoryService;
     private final StockDiffService stockDiffService;
+    private final WarehouseMapper warehouseMapper;
 
 
     /**
@@ -77,7 +79,37 @@ public class MovementOrderService {
      */
     public List<MovementOrderVo> queryList(MovementOrderBo bo) {
         LambdaQueryWrapper<MovementOrder> lqw = buildQueryWrapper(bo);
-        return movementOrderMapper.selectVoList(lqw);
+        List<MovementOrderVo> list = movementOrderMapper.selectVoList(lqw);
+        fillWarehouseName(list);
+        return list;
+    }
+
+    /**
+     * 填充源/目标仓库名称（导出展示用）
+     */
+    private void fillWarehouseName(List<MovementOrderVo> list) {
+        if (list == null || list.isEmpty()) {
+            return;
+        }
+        java.util.Set<Long> warehouseIds = new java.util.HashSet<>();
+        list.forEach(vo -> {
+            if (vo.getSourceWarehouseId() != null) {
+                warehouseIds.add(vo.getSourceWarehouseId());
+            }
+            if (vo.getTargetWarehouseId() != null) {
+                warehouseIds.add(vo.getTargetWarehouseId());
+            }
+        });
+        if (warehouseIds.isEmpty()) {
+            return;
+        }
+        java.util.Map<Long, String> warehouseMap = warehouseMapper.selectBatchIds(warehouseIds).stream()
+            .collect(java.util.stream.Collectors.toMap(com.ruoyi.wms.domain.entity.Warehouse::getId,
+                com.ruoyi.wms.domain.entity.Warehouse::getWarehouseName));
+        list.forEach(vo -> {
+            vo.setSourceWarehouseName(warehouseMap.get(vo.getSourceWarehouseId()));
+            vo.setTargetWarehouseName(warehouseMap.get(vo.getTargetWarehouseId()));
+        });
     }
 
     private LambdaQueryWrapper<MovementOrder> buildQueryWrapper(MovementOrderBo bo) {
@@ -101,6 +133,8 @@ public class MovementOrderService {
      */
     @Transactional
     public void insertByBo(MovementOrderBo bo) {
+        org.springframework.util.Assert.isTrue(com.ruoyi.wms.utils.WarehouseScopeUtils.contains(bo.getSourceWarehouseId()), "无权操作该仓库的移库单");
+        org.springframework.util.Assert.isTrue(com.ruoyi.wms.utils.WarehouseScopeUtils.contains(bo.getTargetWarehouseId()), "无权操作该仓库的移库单");
         // 1.校验移库单号唯一性
         validateMovementOrderNo(bo.getOrderNo());
         // 2.创建移库单

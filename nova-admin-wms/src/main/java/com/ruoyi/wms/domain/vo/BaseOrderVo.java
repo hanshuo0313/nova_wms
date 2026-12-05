@@ -50,6 +50,12 @@ public class BaseOrderVo<T extends BaseOrderDetailVo> extends BaseVo {
     private Long warehouseId;
 
     /**
+     * 仓库名称（导出展示用）
+     */
+    @ExcelProperty(value = "仓库名称")
+    private String warehouseName;
+
+    /**
      * 备注
      */
     @ExcelProperty(value = "备注")

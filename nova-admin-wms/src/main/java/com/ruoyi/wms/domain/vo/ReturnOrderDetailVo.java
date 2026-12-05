@@ -54,4 +54,9 @@ public class ReturnOrderDetailVo extends BaseVo {
      * 商品规格信息
      */
     private ItemSkuVo itemSku;
+
+    /**
+     * 批次号
+     */
+    private String batchNo;
 }

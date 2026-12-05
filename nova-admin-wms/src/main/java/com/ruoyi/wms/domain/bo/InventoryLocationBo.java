@@ -40,6 +40,8 @@ public class InventoryLocationBo extends BaseEntity {
     @NotBlank(message = "库位编号不能为空", groups = { AddGroup.class, EditGroup.class })
     private String stockCode;
 
+    private Integer areaType;
+
     /**
      * 货架号（不填则从库位编号解析）
      */
@@ -74,6 +76,8 @@ public class InventoryLocationBo extends BaseEntity {
      * 容积(cm³)
      */
     private java.math.BigDecimal volume;
+
+    private java.math.BigDecimal availableVolume;
 
     /**
      * 库位状态：1：空闲、2：使用中

@@ -35,6 +35,8 @@ public class  CheckOrderDetailVo extends BaseOrderDetailVo {
     /**
      * 是否已盘点
      */
+    @ExcelProperty(value = "是否已盘点", converter = com.ruoyi.common.excel.convert.ExcelDictConvert.class)
+    @com.ruoyi.common.excel.annotation.ExcelDictFormat(readConverterExp = "0=否,1=是")
     private Integer checked;
 
 }

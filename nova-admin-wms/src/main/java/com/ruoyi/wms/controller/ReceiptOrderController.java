@@ -36,6 +36,7 @@ import java.util.List;
 public class ReceiptOrderController extends BaseController {
 
     private final ReceiptOrderService receiptOrderService;
+    private final com.ruoyi.wms.service.ReceivingTaskService receivingTaskService;
 
     /**
      * 查询入库单列表
@@ -101,6 +102,37 @@ public class ReceiptOrderController extends BaseController {
     @SaCheckPermission("wms:receipt:all")
     @Log(title = "入库单", businessType = BusinessType.UPDATE)
     @RepeatSubmit()
+    /**
+     * 扫描物流单号登记收货任务
+     */
+    @PostMapping("/receive/register")
+    public R<Void> registerLogistics(@RequestBody java.util.Map<String, Object> body) {
+        Long id = Long.valueOf(String.valueOf(body.get("id")));
+        receivingTaskService.registerLogistics(id, body.get("logisticsNo") == null ? null : String.valueOf(body.get("logisticsNo")));
+        return R.ok();
+    }
+
+    /**
+     * 收货完成 -> 待质检
+     */
+    @PostMapping("/receive/complete/{id}")
+    public R<Void> completeReceive(@PathVariable Long id) {
+        receivingTaskService.completeReceive(id);
+        return R.ok();
+    }
+
+    /**
+     * 质检提交 -> 待入库
+     */
+    @PostMapping("/qc/submit")
+    public R<Void> submitQc(@RequestBody java.util.Map<String, Object> body) {
+        Long id = Long.valueOf(String.valueOf(body.get("id")));
+        java.util.List<java.util.Map<String, Object>> details =
+            (java.util.List<java.util.Map<String, Object>>) body.get("details");
+        receivingTaskService.submitQc(id, details);
+        return R.ok();
+    }
+
     @PostMapping("/warehousing")
     public R<Void> doWarehousing(@Validated(AddGroup.class) @RequestBody ReceiptOrderBo bo) {
         // 状态由服务层根据明细操作数量决定：未全部上架完成时保持未入库

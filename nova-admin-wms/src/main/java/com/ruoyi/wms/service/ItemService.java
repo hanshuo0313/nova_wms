@@ -149,6 +149,7 @@ public class ItemService {
                 ItemSkuVo sku = skuList.get(0);
                 vo.setSkuId(sku.getId());
                 vo.setSkuName(sku.getSkuName());
+                vo.setSkuSpec(sku.getSpec());
                 vo.setLength(sku.getLength());
                 vo.setWidth(sku.getWidth());
                 vo.setHeight(sku.getHeight());
@@ -173,10 +174,6 @@ public class ItemService {
             lqw.in(Item::getItemCategory, subIdList);
         }
         lqw.eq(StrUtil.isNotBlank(bo.getUnit()), Item::getUnit, bo.getUnit());
-        lqw.eq(bo.getWarehouseId() != null, Item::getWarehouseId, bo.getWarehouseId());
-        // 仓库数据权限过滤
-        List<Long> warehouseScopeIds = WarehouseScopeUtils.getWarehouseIds();
-        lqw.in(CollUtil.isNotEmpty(warehouseScopeIds), Item::getWarehouseId, warehouseScopeIds);
         lqw.eq(bo.getSupplierId() != null, Item::getSupplierId, bo.getSupplierId());
         lqw.eq(StrUtil.isNotBlank(bo.getItemLevel()), Item::getItemLevel, bo.getItemLevel());
         lqw.like(StrUtil.isNotBlank(bo.getItemModel()), Item::getItemModel, bo.getItemModel());
@@ -238,7 +235,7 @@ public class ItemService {
                 BigDecimal volume = sku.getLength()
                     .multiply(sku.getWidth())
                     .multiply(sku.getHeight())
-                    .setScale(4, RoundingMode.HALF_UP);
+                    .divide(new BigDecimal("1000000"), 3, RoundingMode.HALF_UP);
                 sku.setVolume(volume);
             } else if (sku.getVolume() == null) {
                 sku.setVolume(BigDecimal.ZERO);
@@ -258,7 +255,6 @@ public class ItemService {
         itemBo.setItemCode(StrUtil.trim(itemBo.getItemCode()));
         validateItemCode(itemBo);
         validateItemSkuName(itemBo.getSku());
-        validateWarehouseScope(itemBo);
     }
 
     /**

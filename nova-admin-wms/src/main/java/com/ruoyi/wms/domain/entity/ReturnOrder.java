@@ -34,6 +34,8 @@ public class ReturnOrder extends BaseEntity {
      */
     private Long purchaseOrderId;
 
+    private Integer returnType;
+
     /**
      * 关联采购单号
      */

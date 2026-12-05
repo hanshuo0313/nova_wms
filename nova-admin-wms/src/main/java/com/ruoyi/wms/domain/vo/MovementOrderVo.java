@@ -30,4 +30,16 @@ public class MovementOrderVo extends BaseOrderVo<MovementOrderDetailVo>{
      */
     @ExcelProperty(value = "目标仓库")
     private Long targetWarehouseId;
+
+    /**
+     * 源仓库名称（导出展示用）
+     */
+    @ExcelProperty(value = "源仓库名称")
+    private String sourceWarehouseName;
+
+    /**
+     * 目标仓库名称（导出展示用）
+     */
+    @ExcelProperty(value = "目标仓库名称")
+    private String targetWarehouseName;
 }

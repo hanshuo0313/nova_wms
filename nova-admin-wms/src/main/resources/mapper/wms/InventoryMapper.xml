@@ -14,11 +14,15 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="availableQuantity" column="available_quantity"/>
         <result property="moveCount" column="move_count"/>
         <result property="stockCode" column="stock_code"/>
+        <result property="batchNo" column="batch_no"/>
+        <result property="qualityStatus" column="quality_status"/>
+        <result property="defectReason" column="defect_reason"/>
         <result property="remark" column="inv_remark"/>
         <result property="supplierName" column="supplier_name"/>
         <association property="itemSku" javaType="com.ruoyi.wms.domain.vo.ItemSkuVo">
             <id property="id" column="sku_id"/>
             <result property="skuName" column="sku_name"/>
+            <result property="spec" column="spec"/>
             <result property="barcode" column="barcode"/>
             <result property="length" column="length"/>
             <result property="width" column="width"/>
@@ -56,9 +60,13 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         ifnull(inventory.locked_quantity, 0) as locked_quantity,
         (inventory.quantity - ifnull(inventory.locked_quantity, 0)) as available_quantity,
         inventory.stock_code,
+        inventory.batch_no,
+        inventory.quality_status,
+        inventory.defect_reason,
         inventory.move_count,
         inventory.remark as inv_remark,
         sku.sku_name,
+        sku.spec,
         sku.barcode,
         sku.length,
         sku.width,
@@ -160,6 +168,12 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         order by item.item_code, inventory.warehouse_id, inventory.stock_code
     </select>
 
+    <!-- 不分页库存查询（导出等场景），SQL 中已应用仓库数据权限 -->
+    <select id="queryVoList" resultMap="inventoryVoMap">
+        <include refid="selectVoListByBo"/>
+        order by item.item_code, inventory.warehouse_id, inventory.stock_code
+    </select>
+
     <!-- 安全库存预警：按仓库+SKU汇总，总库存低于安全库存才预警，现有库存为总库存 -->
     <select id="selectSafetyStockPage" resultMap="inventoryVoMap">
         select
@@ -241,6 +255,12 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         left join wms_merchant merchant on merchant.id = item.supplier_id
         left join wms_warehouse warehouse on warehouse.id = inventory.warehouse_id
         <where>
+            <if test="warehouseScopeIds != null and warehouseScopeIds.size() > 0">
+                and inventory.warehouse_id in
+                <foreach collection="warehouseScopeIds" item="scopeWarehouseId" open="(" separator="," close=")">
+                    #{scopeWarehouseId}
+                </foreach>
+            </if>
             <if test="bo.warehouseId != null">
                 inventory.warehouse_id = #{bo.warehouseId}
             </if>

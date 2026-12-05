@@ -11,7 +11,7 @@ import java.io.Serial;
 import java.math.BigDecimal;
 
 /**
- * 库存对象 wms_inventory
+ * 搴撳瓨瀵硅薄 wms_inventory
  *
  * @author zcc
  * @date 2024-07-19
@@ -30,33 +30,50 @@ public class Inventory extends BaseEntity{
     @TableId(value = "id", type = IdType.AUTO)
     private Long id;
     /**
-     * 规格ID
+     * 瑙勬牸ID
      */
     private Long skuId;
+
+    private Long purchaseOrderId;
     /**
-     * 所属仓库
+     * 鎵€灞炰粨搴?
      */
     private Long warehouseId;
     /**
-     * 库存
+     * 搴撳瓨
      */
     private BigDecimal quantity;
 
     /**
-     * 锁定库存数量
+     * 閿佸畾搴撳瓨鏁伴噺
      */
     private BigDecimal lockedQuantity;
     /**
-     * 库位编号
+     * 搴撲綅缂栧彿
      */
     private String stockCode;
 
     /**
-     * 动碰次数（出入库、移库 +1，盘点后清零）
+     * 批次号
+     */
+    private String batchNo;
+
+    /**
+     * 1合格 2质检不合格
+     */
+    private Integer qualityStatus;
+
+    /**
+     * 不合格原因
+     */
+    private String defectReason;
+
+    /**
+     * 鍔ㄧ娆℃暟锛堝嚭鍏ュ簱銆佺Щ搴?+1锛岀洏鐐瑰悗娓呴浂锛?
      */
     private Integer moveCount;
     /**
-     * 备注
+     * 澶囨敞
      */
     private String remark;
 
