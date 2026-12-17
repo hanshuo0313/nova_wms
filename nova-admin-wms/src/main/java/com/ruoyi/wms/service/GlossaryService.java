@@ -15,9 +15,13 @@ import com.ruoyi.wms.domain.vo.GlossaryVo;
 import com.ruoyi.wms.domain.entity.Glossary;
 import com.ruoyi.wms.mapper.GlossaryMapper;
 
+import jakarta.annotation.PostConstruct;
 import java.util.List;
 import java.util.Map;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 术语词典Service业务层处理
@@ -30,6 +34,35 @@ import java.util.Collection;
 public class GlossaryService {
 
     private final GlossaryMapper glossaryMapper;
+
+    /** 启动时加载的全量国际化词条缓存：原文 -> 语言 -> 译文 */
+    private volatile Map<String, Map<String, String>> i18nCache = Collections.emptyMap();
+
+    @PostConstruct
+    public void initI18nCache() {
+        refreshI18nCache();
+    }
+
+    /**
+     * 重新加载术语词典缓存（启动及词条增删改后调用）
+     */
+    public void refreshI18nCache() {
+        Map<String, Map<String, String>> cache = new LinkedHashMap<>();
+        List<Glossary> list = glossaryMapper.selectList(null);
+        for (Glossary item : list) {
+            if (item.getSourceText() == null || item.getSourceText().trim().isEmpty()
+                || item.getTargetLang() == null || item.getTargetText() == null) {
+                continue;
+            }
+            cache.computeIfAbsent(item.getSourceText(), key -> new ConcurrentHashMap<>())
+                .put(item.getTargetLang(), item.getTargetText());
+        }
+        this.i18nCache = cache;
+    }
+
+    public Map<String, Map<String, String>> getI18nCache() {
+        return i18nCache;
+    }
 
     /**
      * 查询术语词典
@@ -79,6 +112,7 @@ public class GlossaryService {
         }
         Glossary add = MapstructUtils.convert(bo, Glossary.class);
         glossaryMapper.insert(add);
+        refreshI18nCache();
     }
 
     /**
@@ -87,6 +121,7 @@ public class GlossaryService {
     public void updateByBo(GlossaryBo bo) {
         Glossary update = MapstructUtils.convert(bo, Glossary.class);
         glossaryMapper.updateById(update);
+        refreshI18nCache();
     }
 
     /**
@@ -94,5 +129,6 @@ public class GlossaryService {
      */
     public void deleteByIds(Collection<Long> ids) {
         glossaryMapper.deleteBatchIds(ids);
+        refreshI18nCache();
     }
 }

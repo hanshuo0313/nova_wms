@@ -7,7 +7,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 /**
- * 鍑哄簱鍗曡鎯呬笟鍔″璞?wms_shipment_order_detail
+ * 业务字段说明
  *
  * @author zcc
  * @date 2024-08-01
@@ -22,7 +22,7 @@ import lombok.EqualsAndHashCode;
 public class ShipmentOrderDetailBo extends BaseOrderDetailBo{
 
     /**
-     * 閿佸畾搴撳瓨琛孖D锛堢‘瀹氶厤璐у悗鍐欏叆锛?
+     * 业务字段说明
      */
     private Long inventoryId;
 

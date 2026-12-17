@@ -16,12 +16,12 @@ import lombok.EqualsAndHashCode;
 public class ReceiptOrderDetail extends BaseOrderDetail {
 
     /**
-     * 鎵€灞炰粨搴?
+     * 业务字段说明
      */
     private Long warehouseId;
 
     /**
-     * 鎿嶄綔鏁伴噺锛堝凡鍏ュ簱/宸蹭笂鏋舵暟閲忥級
+     * 业务字段说明
      */
     private java.math.BigDecimal operatedQuantity;
 

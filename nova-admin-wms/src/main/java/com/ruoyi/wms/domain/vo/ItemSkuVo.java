@@ -45,9 +45,9 @@ public class ItemSkuVo implements Serializable {
     private String barcode;
 
     /**
-     * sku缂栫爜
+     * 业务字段说明
      */
-    @ExcelProperty(value = "sku缂栫爜")
+    @ExcelProperty(value = "操作失败")
     private String skuCode;
 
     /**
@@ -75,7 +75,7 @@ public class ItemSkuVo implements Serializable {
     private BigDecimal height;
 
     /**
-     * 浣撶Н(cm鲁锛岃嚜鍔ㄨ绠?
+     * 业务字段说明
      */
     @ExcelProperty(value = "浣撶Н(cm鲁)")
     private BigDecimal volume;
@@ -99,8 +99,8 @@ public class ItemSkuVo implements Serializable {
     private BigDecimal costPrice;
 
     /**
-     * 閿€鍞环(鍏?
+     * 业务字段说明
      */
-    @ExcelProperty(value = "閿€鍞环(鍏?")
+    @ExcelProperty(value = "操作失败")
     private BigDecimal sellingPrice;
 }

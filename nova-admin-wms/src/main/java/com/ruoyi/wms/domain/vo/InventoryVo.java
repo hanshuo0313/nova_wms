@@ -39,9 +39,9 @@ public class InventoryVo implements Serializable {
     private Long purchaseOrderId;
 
     /**
-     * 鎵€灞炰粨搴?
+     * 业务字段说明
      */
-    @ExcelProperty(value = "鎵€灞炰粨搴?")
+    @ExcelProperty(value = "操作失败")
     private Long warehouseId;
 
     /**
@@ -51,9 +51,9 @@ public class InventoryVo implements Serializable {
     private String warehouseName;
 
     /**
-     * 搴撲綅缂栧彿
+     * 业务字段说明
      */
-    @ExcelProperty(value = "搴撲綅缂栧彿")
+    @ExcelProperty(value = "操作失败")
     private String stockCode;
 
     /**
@@ -82,21 +82,21 @@ public class InventoryVo implements Serializable {
     private BigDecimal quantity;
 
     /**
-     * 閿佸畾搴撳瓨
+     * 业务字段说明
      */
     @ExcelProperty(value = "锁定数量")
     private BigDecimal lockedQuantity;
 
     /**
-     * 鍙敤搴撳瓨 = 搴撳瓨 - 閿佸畾
+     * 业务字段说明
      */
     @ExcelProperty(value = "可用数量")
     private BigDecimal availableQuantity;
 
     /**
-     * 鍔ㄧ娆℃暟
+     * 业务字段说明
      */
-    @ExcelProperty(value = "鍔ㄧ娆℃暟")
+    @ExcelProperty(value = "操作失败")
     private Integer moveCount;
 
     /**

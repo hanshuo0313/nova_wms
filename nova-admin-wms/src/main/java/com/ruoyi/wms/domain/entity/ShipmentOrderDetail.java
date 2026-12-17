@@ -16,12 +16,12 @@ import lombok.EqualsAndHashCode;
 public class ShipmentOrderDetail extends BaseOrderDetail {
 
     /**
-     * 鎵€灞炰粨搴?
+     * 业务字段说明
      */
     private Long warehouseId;
 
     /**
-     * 宸叉嫞閫夋暟閲忥紙鎿嶄綔鏁伴噺锛?
+     * 业务字段说明
      */
     private java.math.BigDecimal operatedQuantity;
 
@@ -31,7 +31,7 @@ public class ShipmentOrderDetail extends BaseOrderDetail {
     private java.math.BigDecimal planQuantity;
 
     /**
-     * 閿佸畾搴撳瓨琛孖D
+     * 业务字段说明
      */
     private Long inventoryId;
 }

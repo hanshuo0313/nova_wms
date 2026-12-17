@@ -36,6 +36,47 @@ import java.util.List;
 public class InventoryController extends BaseController {
 
     private final InventoryService inventoryService;
+    private final com.ruoyi.wms.service.InventoryImportService inventoryImportService;
+
+    /**
+     * 下载初始库存导入模版
+     */
+    @SaCheckPermission("wms:inventory:all")
+    @GetMapping("/import/template")
+    public void importTemplate(HttpServletResponse response) throws java.io.IOException {
+        List<List<String>> head = new java.util.ArrayList<>();
+        for (String title : new String[]{"仓库", "物料编码", "货位", "数量"}) {
+            head.add(java.util.Collections.singletonList(title));
+        }
+        response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        response.setCharacterEncoding("utf-8");
+        String fileName = java.net.URLEncoder.encode("初始库存导入模版.xlsx", "UTF-8").replace("+", "%20");
+        response.setHeader("Content-Disposition", "attachment;filename*=utf-8''" + fileName);
+        com.alibaba.excel.EasyExcel.write(response.getOutputStream())
+            .head(head).sheet("初始库存").doWrite(new java.util.ArrayList<>());
+    }
+
+    /**
+     * 上传模版并预览（校验仓库权限、物料、货位、数量）
+     */
+    @SaCheckPermission("wms:inventory:all")
+    @PostMapping("/import/preview")
+    public R<List<java.util.Map<String, Object>>> importPreview(
+        @RequestParam("file") org.springframework.web.multipart.MultipartFile file) throws java.io.IOException {
+        List<java.util.Map<Integer, String>> rows = com.alibaba.excel.EasyExcel.read(file.getInputStream())
+            .headRowNumber(1).sheet().doReadSync();
+        return R.ok(inventoryImportService.preview(rows));
+    }
+
+    /**
+     * 确认导入初始库存
+     */
+    @SaCheckPermission("wms:inventory:all")
+    @Log(title = "初始库存导入", businessType = BusinessType.INSERT)
+    @PostMapping("/import/confirm")
+    public R<Integer> importConfirm(@RequestBody List<java.util.Map<String, Object>> rows) {
+        return R.ok(inventoryImportService.confirm(rows));
+    }
 
     /**
      * 查询库存列表商品维度

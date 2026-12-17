@@ -73,9 +73,8 @@ public class ItemBo extends BaseEntity {
     private Long itemBrand;
 
     /**
-     * 所属仓库
+     * 所属仓库（已不再持久化，保留字段兼容前端请求）
      */
-    @NotNull(message = "仓库不能为空", groups = { AddGroup.class })
     private Long warehouseId;
     
     /**

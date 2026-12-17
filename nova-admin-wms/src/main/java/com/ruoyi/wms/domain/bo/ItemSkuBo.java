@@ -20,7 +20,7 @@ public class ItemSkuBo extends BaseEntity {
     /**
      *
      */
-    @NotNull(message = "涓嶈兘涓虹┖", groups = { EditGroup.class })
+    @NotNull(message = "操作失败", groups = { EditGroup.class })
     private Long id;
 
     /**
@@ -31,7 +31,7 @@ public class ItemSkuBo extends BaseEntity {
     /**
      *
      */
-    @NotNull(message = "涓嶈兘涓虹┖", groups = { AddGroup.class, EditGroup.class })
+    @NotNull(message = "操作失败", groups = { AddGroup.class, EditGroup.class })
     private Long itemId;
 
     /**
@@ -45,7 +45,7 @@ public class ItemSkuBo extends BaseEntity {
     private String barcode;
 
     /**
-     * 缂栫爜
+     * 业务字段说明
      */
     private String skuCode;
 
@@ -67,7 +67,7 @@ public class ItemSkuBo extends BaseEntity {
     private BigDecimal height;
 
     /**
-     * 浣撶Н(cm鲁锛岄暱*瀹?楂橈紝鑷姩璁＄畻)
+     * 业务字段说明
      */
     private BigDecimal volume;
 
@@ -87,7 +87,7 @@ public class ItemSkuBo extends BaseEntity {
     private BigDecimal costPrice;
 
     /**
-     * 閿€鍞环(鍏?
+     * 业务字段说明
      */
     private BigDecimal sellingPrice;
 
@@ -97,19 +97,19 @@ public class ItemSkuBo extends BaseEntity {
     private String itemName;
 
     /**
-     * 鍟嗗搧缂栫爜
+     * 业务字段说明
      */
     private String itemCode;
 
     /**
-     * 鍟嗗搧鍒嗙被
+     * 业务字段说明
      */
     private String itemCategory;
 
     private Long itemBrand;
 
     /**
-     * 鎵€灞炰粨搴?
+     * 业务字段说明
      */
     private Long warehouseId;
 }

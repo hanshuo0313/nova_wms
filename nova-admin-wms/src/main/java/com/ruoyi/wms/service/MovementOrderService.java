@@ -255,10 +255,10 @@ public class MovementOrderService {
     }
 
     /**
-     * PAD 鎷ｉ€夛紙婧愪粨鍑哄簱锛夛細鎸夋槑缁嗙疮璁″凡鎷ｉ€夋暟閲?
+     * 业务字段说明
      */
     /**
-     * 纭绉诲簱鍗曪細鎸夊彲鐢ㄥ簱瀛橀厤璐э紝鐢熸垚鍑哄簱鏄庣粏涓庡叆搴撴槑缁嗭紙缁戝畾鍚屼竴绉诲簱鍗曪級
+     * 业务字段说明
      */
     @Transactional
     public void confirm(Long id) {
@@ -277,15 +277,15 @@ public class MovementOrderService {
         Long targetWarehouseId = orderDb.getTargetWarehouseId();
         List<MovementOrderDetailVo> details = vo.getDetails();
         if (CollUtil.isEmpty(details)) {
-            throw new BaseException("璇峰厛娣诲姞鍟嗗搧鏄庣粏");
+            throw new BaseException("操作失败");
         }
-        // 鍏堥噴鏀炬棫閿佸畾
+        // 业务处理说明
         for (MovementOrderDetailVo detail : details) {
             if (detail.getInventoryId() != null) {
                 inventoryService.releaseLock(detail.getInventoryId(), detail.getQuantity());
             }
         }
-        // 鍒犻櫎鏃ф槑缁嗭紙鑽夌鏄庣粏鎴栦箣鍓嶇殑閰嶈揣缁撴灉锛?
+        // 业务处理说明
         movementOrderDetailMapper.delete(Wrappers.<MovementOrderDetail>lambdaQuery()
             .eq(MovementOrderDetail::getOrderId, id));
         BigDecimal total = BigDecimal.ZERO;
@@ -297,7 +297,7 @@ public class MovementOrderService {
                 List<InventoryService.Allocation> allocations =
                     inventoryService.allocate(sourceWarehouseId, detail.getSkuId(), allocatable);
                 for (InventoryService.Allocation allocation : allocations) {
-                    // 鍑哄簱鏄庣粏
+                    // 业务处理说明
                     MovementOrderDetail out = new MovementOrderDetail();
                     out.setOrderId(id);
                     out.setDirection(1);
@@ -310,7 +310,7 @@ public class MovementOrderService {
                     out.setOperatedQuantity(BigDecimal.ZERO);
                     out.setPutawayQuantity(BigDecimal.ZERO);
                     movementOrderDetailMapper.insert(out);
-                    // 瀵瑰簲鐨勫叆搴撴槑缁?
+                    // 业务处理说明
                     MovementOrderDetail in = new MovementOrderDetail();
                     in.setOrderId(id);
                     in.setDirection(2);
@@ -345,7 +345,7 @@ public class MovementOrderService {
     }
 
     /**
-     * PAD 涓婃灦锛堢洰鏍囦粨鍏ュ簱锛夛細鎸夋槑缁嗙疮璁″凡涓婃灦鏁伴噺锛屽叏閮ㄥ畬鎴愬悗鍏冲崟
+     * 业务字段说明
      */
     @Transactional
     public void putaway(MovementOrderBo bo) {
@@ -361,7 +361,7 @@ public class MovementOrderService {
                 return operated.compareTo(plan) >= 0;
             });
             if (!allOutDone) {
-                throw new BaseException("璇峰厛瀹屾垚鍏ㄩ儴鍑哄簱鎿嶄綔锛屽啀杩涜鍏ュ簱");
+                throw new BaseException("操作失败");
             }
         }
         MovementOrderBo receiptBo = getReceiptBo(bo);
@@ -377,7 +377,7 @@ public class MovementOrderService {
     }
 
     /**
-     * 缂鸿揣锛氳鏄庣粏瑙嗕负宸叉嫞閫夊畬鎴愶紙涓嶆墸搴撳瓨锛?
+     * 业务字段说明
      */
     @Transactional
     public void shortage(Long orderId, Long detailId) {
@@ -386,7 +386,7 @@ public class MovementOrderService {
         BigDecimal operated = detail.getOperatedQuantity() == null ? BigDecimal.ZERO : detail.getOperatedQuantity();
         BigDecimal shortQty = detail.getQuantity().subtract(operated);
         detail.setOperatedQuantity(detail.getQuantity());
-        // 缂鸿揣瑙嗕负璇ユ槑缁嗘棤闇€涓婃灦锛岀洿鎺ユ爣璁颁笂鏋跺畬鎴愶紝渚夸簬鏁村崟鍏抽棴
+        // 业务处理说明
         detail.setPutawayQuantity(detail.getQuantity());
         movementOrderDetailMapper.updateById(detail);
         if (shortQty.signum() > 0) {
@@ -394,7 +394,7 @@ public class MovementOrderService {
             inventoryService.lockLocation(detail.getSourceWarehouseId(), detail.getSkuId(), detail.getStockCode());
             stockDiffService.create(3, orderId, order == null ? null : order.getOrderNo(),
                 detail.getSkuId(), detail.getStockCode(), shortQty);
-            // 缂鸿揣鏄庣粏鏃犻渶鍏ュ簱锛屽叆搴撴槑缁嗗悓姝ユ爣璁板畬鎴?
+            // 业务处理说明
             List<MovementOrderDetail> inRows = movementOrderDetailMapper.selectList(
                 Wrappers.<MovementOrderDetail>lambdaQuery()
                     .eq(MovementOrderDetail::getOrderId, orderId)

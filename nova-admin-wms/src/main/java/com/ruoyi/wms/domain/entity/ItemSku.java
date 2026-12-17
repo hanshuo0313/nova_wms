@@ -40,7 +40,7 @@ public class ItemSku extends BaseEntity {
     private String barcode;
 
     /**
-     * 缂栫爜
+     * 业务字段说明
      */
     private String skuCode;
 
@@ -66,7 +66,7 @@ public class ItemSku extends BaseEntity {
     private BigDecimal height;
 
     /**
-     * 浣撶Н(cm鲁锛岄暱*瀹?楂?
+     * 业务字段说明
      */
     private BigDecimal volume;
 
@@ -86,7 +86,7 @@ public class ItemSku extends BaseEntity {
     private BigDecimal costPrice;
 
     /**
-     * 閿€鍞环(鍏?
+     * 业务字段说明
      */
     private BigDecimal sellingPrice;
 }

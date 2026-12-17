@@ -24,7 +24,7 @@ public class ReceiptOrder extends BaseOrder {
      */
     private Long optType;
     /**
-     * 涓氬姟璁㈠崟鍙?
+     * 业务字段说明
      */
     private String bizOrderNo;
     /**
@@ -38,7 +38,7 @@ public class ReceiptOrder extends BaseOrder {
     private Integer receiptType;
 
     /**
-     * 鏉ユ簮鍗旾D锛堥噰璐崟/棰嗘枡鍑哄簱鍗曪級
+     * 业务字段说明
      */
     private Long sourceOrderId;
 
@@ -48,7 +48,7 @@ public class ReceiptOrder extends BaseOrder {
     private String sourceOrderNo;
 
     /**
-     * 鎿嶄綔鏁伴噺锛堝疄闄呭叆搴撴暟閲忥級
+     * 业务字段说明
      */
     private java.math.BigDecimal operatedQuantity;
 

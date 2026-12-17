@@ -13,7 +13,7 @@ import lombok.EqualsAndHashCode;
 import java.math.BigDecimal;
 
 /**
- * 搴撳瓨涓氬姟瀵硅薄 wms_inventory
+ * 业务字段说明
  *
  * @author zcc
  * @date 2024-07-19
@@ -27,33 +27,33 @@ public class InventoryBo extends BaseEntity {
     /**
      *
      */
-    @NotNull(message = "涓嶈兘涓虹┖", groups = { EditGroup.class })
+    @NotNull(message = "操作失败", groups = { EditGroup.class })
     private Long id;
 
     /**
      * 瑙勬牸ID
      */
-    @NotNull(message = "瑙勬牸ID涓嶈兘涓虹┖", groups = { AddGroup.class, EditGroup.class })
+    @NotNull(message = "操作失败", groups = { AddGroup.class, EditGroup.class })
     private Long skuId;
 
     private Long purchaseOrderId;
 
     /**
-     * 鎵€灞炰粨搴?
+     * 业务字段说明
      */
-    @NotNull(message = "鎵€灞炰粨搴撲笉鑳戒负绌?", groups = { AddGroup.class, EditGroup.class })
+    @NotNull(message = "操作失败", groups = { AddGroup.class, EditGroup.class })
     private Long warehouseId;
 
     /**
      * 搴撳瓨
      */
-    @NotNull(message = "搴撳瓨涓嶈兘涓虹┖", groups = { AddGroup.class, EditGroup.class })
+    @NotNull(message = "操作失败", groups = { AddGroup.class, EditGroup.class })
     private BigDecimal quantity;
 
     /**
-     * 搴撲綅缂栧彿
+     * 业务字段说明
      */
-    @NotNull(message = "搴撲綅缂栧彿涓嶈兘涓虹┖", groups = { AddGroup.class, EditGroup.class })
+    @NotNull(message = "操作失败", groups = { AddGroup.class, EditGroup.class })
     private String stockCode;
 
     private String batchNo;
@@ -97,7 +97,7 @@ public class InventoryBo extends BaseEntity {
     private Boolean belowSafetyStock;
 
     /**
-     * 鏈€灏忓姩纰版鏁帮紙鍔ㄧ洏锛?=1锛?
+     * 业务字段说明
      */
     private Integer minMoveCount;
 }

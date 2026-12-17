@@ -34,9 +34,9 @@ public class ReceiptOrderVo extends BaseOrderVo<ReceiptOrderDetailVo> {
     private Long merchantId;
 
     /**
-     * 璁㈠崟鍙?
+     * 业务字段说明
      */
-    @ExcelProperty(value = "涓氬姟璁㈠崟鍙?")
+    @ExcelProperty(value = "操作失败")
     private String bizOrderNo;
 
     /**

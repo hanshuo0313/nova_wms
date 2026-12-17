@@ -13,10 +13,14 @@ import com.ruoyi.common.core.utils.MapstructUtils;
 import com.ruoyi.common.mybatis.core.page.PageQuery;
 import com.ruoyi.common.mybatis.core.page.TableDataInfo;
 import com.ruoyi.wms.domain.bo.ItemSkuBo;
+import com.ruoyi.wms.domain.entity.BasicSku;
+import com.ruoyi.wms.domain.entity.Item;
 import com.ruoyi.wms.domain.entity.ItemSku;
 import com.ruoyi.wms.domain.vo.BaseOrderDetailVo;
 import com.ruoyi.wms.domain.vo.ItemSkuMapVo;
 import com.ruoyi.wms.domain.vo.ItemSkuVo;
+import com.ruoyi.wms.mapper.BasicSkuMapper;
+import com.ruoyi.wms.mapper.ItemMapper;
 import com.ruoyi.wms.mapper.ItemSkuMapper;
 import com.ruoyi.wms.utils.WarehouseScopeUtils;
 import lombok.RequiredArgsConstructor;
@@ -39,6 +43,8 @@ public class ItemSkuService extends ServiceImpl<ItemSkuMapper, ItemSku> {
 
 
     private final ItemSkuMapper itemSkuMapper;
+    private final BasicSkuMapper basicSkuMapper;
+    private final ItemMapper itemMapper;
     private final InventoryService inventoryService;
 
     /**
@@ -84,26 +90,41 @@ public class ItemSkuService extends ServiceImpl<ItemSkuMapper, ItemSku> {
     }
 
     /**
-     * 新增sku信息
+     * 新增sku信息（写入 wms_basic_sku，商品级字段从商品主数据复制）
      */
-
     public Boolean insertByBo(ItemSkuBo bo) {
-        ItemSku add = MapstructUtils.convert(bo, ItemSku.class);
-        return itemSkuMapper.insert(add) > 0;
+        Item item = bo.getItemId() == null ? null : itemMapper.selectById(bo.getItemId());
+        if (item == null) {
+            throw new ServiceException("商品不存在");
+        }
+        normalizeSpec(bo);
+        return basicSkuMapper.insert(buildBasicSku(item, bo)) > 0;
     }
 
     /**
-     * 修改sku信息
+     * 修改sku信息（按 id 更新 wms_basic_sku）
      */
-
     public Boolean updateByBo(ItemSkuBo bo) {
-        ItemSku update = MapstructUtils.convert(bo, ItemSku.class);
-        return itemSkuMapper.updateById(update) > 0;
+        if (bo.getId() == null || basicSkuMapper.selectById(bo.getId()) == null) {
+            return false;
+        }
+        normalizeSpec(bo);
+        BasicSku update = new BasicSku();
+        update.setId(bo.getId());
+        update.setSkuCode(bo.getSkuCode());
+        update.setBarcode(bo.getBarcode());
+        update.setSpec(bo.getSpec());
+        update.setLength(bo.getLength());
+        update.setWidth(bo.getWidth());
+        update.setHeight(bo.getHeight());
+        update.setVolume(bo.getVolume());
+        update.setNetWeight(bo.getNetWeight());
+        return basicSkuMapper.updateById(update) > 0;
     }
 
     public void deleteById(Long id) {
         validateIdBeforeDelete(id);
-        itemSkuMapper.deleteById(id);
+        basicSkuMapper.deleteById(id);
     }
 
     private void validateIdBeforeDelete(Long id) {
@@ -132,26 +153,65 @@ public class ItemSkuService extends ServiceImpl<ItemSkuMapper, ItemSku> {
         // 校验库存是否已关联
         validateSkuIdsBeforeDelete(ids);
         // 删除
-        itemSkuMapper.deleteBatchIds(ids);
+        basicSkuMapper.deleteBatchIds(ids);
     }
 
     /**
-     * 批量保存商品sku
+     * 批量保存商品sku：已有 id 的按 id 更新，没有 id 的插入 wms_basic_sku
      * @param sku    商品sku
      */
     @Transactional
     public void saveOrUpdateBatchByBo(List<ItemSkuBo> sku) {
-        for (ItemSkuBo bo : sku) {
-            normalizeSpec(bo);
+        if (CollUtil.isEmpty(sku)) {
+            return;
         }
-        List<ItemSku> itemSkuList = MapstructUtils.convert(sku, ItemSku.class);
-        saveOrUpdateBatch(itemSkuList);
+        for (ItemSkuBo bo : sku) {
+            if (bo.getId() != null) {
+                updateByBo(bo);
+                continue;
+            }
+            Item item = bo.getItemId() == null ? null : itemMapper.selectById(bo.getItemId());
+            if (item == null) {
+                throw new ServiceException("商品不存在");
+            }
+            normalizeSpec(bo);
+            basicSkuMapper.insert(buildBasicSku(item, bo));
+        }
+    }
+
+    /**
+     * 由商品主数据 + SKU 数据组装 wms_basic_sku 行
+     */
+    private BasicSku buildBasicSku(Item item, ItemSkuBo bo) {
+        BasicSku row = new BasicSku();
+        row.setItemId(item.getId());
+        row.setItemCode(item.getItemCode());
+        row.setItemName(item.getItemName());
+        row.setItemCategory(item.getItemCategory());
+        row.setItemBrand(item.getItemBrand());
+        row.setItemLevel(item.getItemLevel());
+        row.setSupplierId(item.getSupplierId());
+        row.setUnit(item.getUnit());
+        row.setItemImage(item.getItemImage());
+        row.setSellingPrice(item.getSellingPrice());
+        row.setDeliveryDays(item.getDeliveryDays());
+        row.setSafetyStock(item.getSafetyStock());
+        row.setRemark(item.getRemark());
+        row.setSkuCode(StrUtil.isBlank(bo.getSkuCode()) ? item.getItemCode() : bo.getSkuCode());
+        row.setBarcode(bo.getBarcode());
+        row.setSpec(bo.getSpec());
+        row.setLength(bo.getLength());
+        row.setWidth(bo.getWidth());
+        row.setHeight(bo.getHeight());
+        row.setVolume(bo.getVolume());
+        row.setNetWeight(bo.getNetWeight());
+        return row;
     }
 
     /**
      * 规格统一为 长*宽*高（m），体积=长*宽*高（m³）
      */
-    private void normalizeSpec(ItemSkuBo bo) {
+    public void normalizeSpec(ItemSkuBo bo) {
         String spec = bo.getSpec();
         if (spec != null && !spec.trim().isEmpty()) {
             String[] parts = spec.trim().split("\\*");
@@ -194,6 +254,7 @@ public class ItemSkuService extends ServiceImpl<ItemSkuMapper, ItemSku> {
     public List<ItemSkuVo> queryByItemId(Long id) {
         LambdaQueryWrapper<ItemSku> lqw = Wrappers.lambdaQuery();
         lqw.eq(ItemSku::getItemId, id);
+        lqw.orderByAsc(ItemSku::getId);
         return itemSkuMapper.selectVoList(lqw);
     }
 

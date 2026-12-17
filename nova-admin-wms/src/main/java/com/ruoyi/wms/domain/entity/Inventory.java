@@ -36,7 +36,7 @@ public class Inventory extends BaseEntity{
 
     private Long purchaseOrderId;
     /**
-     * 鎵€灞炰粨搴?
+     * 业务字段说明
      */
     private Long warehouseId;
     /**
@@ -45,11 +45,11 @@ public class Inventory extends BaseEntity{
     private BigDecimal quantity;
 
     /**
-     * 閿佸畾搴撳瓨鏁伴噺
+     * 业务字段说明
      */
     private BigDecimal lockedQuantity;
     /**
-     * 搴撲綅缂栧彿
+     * 业务字段说明
      */
     private String stockCode;
 
@@ -69,7 +69,7 @@ public class Inventory extends BaseEntity{
     private String defectReason;
 
     /**
-     * 鍔ㄧ娆℃暟锛堝嚭鍏ュ簱銆佺Щ搴?+1锛岀洏鐐瑰悗娓呴浂锛?
+     * 业务字段说明
      */
     private Integer moveCount;
     /**

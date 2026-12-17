@@ -9,7 +9,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 /**
- * 鍏ュ簱鍗曚笟鍔″璞?wms_receipt_order
+ * 业务字段说明
  *
  * @author zcc
  * @date 2024-07-19
@@ -21,12 +21,12 @@ import lombok.EqualsAndHashCode;
 public class ReceiptOrderBo extends BaseOrderBo<ReceiptOrderDetailBo> {
 
     /**
-     * 鍏ュ簱绫诲瀷锛堝巻鍙插瓧娈碉紝鏂伴€昏緫浣跨敤 receiptType锛?
+     * 业务字段说明
      */
     private Long optType;
 
     /**
-     * 璁㈠崟鍙?
+     * 业务字段说明
      */
     private String bizOrderNo;
     /**
@@ -36,7 +36,7 @@ public class ReceiptOrderBo extends BaseOrderBo<ReceiptOrderDetailBo> {
     /**
      * 浠撳簱id
      */
-    @NotNull(message = "浠撳簱涓嶈兘涓虹┖", groups = { AddGroup.class, EditGroup.class })
+    @NotNull(message = "操作失败", groups = { AddGroup.class, EditGroup.class })
     private Long warehouseId;
 
     /**
@@ -55,7 +55,7 @@ public class ReceiptOrderBo extends BaseOrderBo<ReceiptOrderDetailBo> {
     private String sourceOrderNo;
 
     /**
-     * 鎿嶄綔鏁伴噺锛堝疄闄呭叆搴撴暟閲忥級
+     * 业务字段说明
      */
     private java.math.BigDecimal operatedQuantity;
 

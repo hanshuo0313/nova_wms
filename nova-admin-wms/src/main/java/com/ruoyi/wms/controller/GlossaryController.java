@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.constraints.*;
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import cn.dev33.satoken.annotation.SaIgnore;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.validation.annotation.Validated;
 import com.ruoyi.common.idempotent.annotation.RepeatSubmit;
@@ -45,6 +46,16 @@ public class GlossaryController extends BaseController {
     @GetMapping("/list")
     public TableDataInfo<GlossaryVo> list(GlossaryBo bo, PageQuery pageQuery) {
         return glossaryService.queryPageList(bo, pageQuery);
+    }
+
+    /**
+     * 全量国际化词条（登录页也需要，匿名可访问）
+     * 返回：原文 -> { en: 译文, ja: 译文, ko: 译文 }
+     */
+    @SaIgnore
+    @GetMapping("/i18n")
+    public R<Map<String, Map<String, String>>> i18n() {
+        return R.ok(glossaryService.getI18nCache());
     }
 
     /**

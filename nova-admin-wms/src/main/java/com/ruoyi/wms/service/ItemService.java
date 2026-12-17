@@ -6,11 +6,12 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.ruoyi.common.core.utils.MapstructUtils;
+import com.ruoyi.common.core.exception.ServiceException;
 import com.ruoyi.common.mybatis.core.page.PageQuery;
 import com.ruoyi.common.mybatis.core.page.TableDataInfo;
 import com.ruoyi.wms.domain.bo.ItemBo;
 import com.ruoyi.wms.domain.bo.ItemSkuBo;
+import com.ruoyi.wms.domain.entity.BasicSku;
 import com.ruoyi.wms.domain.entity.Item;
 import com.ruoyi.wms.domain.entity.ItemBrand;
 import com.ruoyi.wms.domain.entity.ItemCategory;
@@ -20,6 +21,7 @@ import com.ruoyi.wms.domain.vo.ItemCategoryVo;
 import com.ruoyi.wms.domain.vo.ItemSkuVo;
 import com.ruoyi.wms.domain.vo.ItemVo;
 import com.ruoyi.wms.domain.vo.MerchantVo;
+import com.ruoyi.wms.mapper.BasicSkuMapper;
 import com.ruoyi.wms.mapper.ItemBrandMapper;
 import com.ruoyi.wms.mapper.ItemCategoryMapper;
 import com.ruoyi.wms.mapper.ItemMapper;
@@ -30,8 +32,6 @@ import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -45,6 +45,7 @@ public class ItemService {
 
     private final ItemMapper itemMapper;
     private final ItemSkuService itemSkuService;
+    private final BasicSkuMapper basicSkuMapper;
     private final ItemCategoryMapper itemCategoryMapper;
     private final ItemBrandMapper itemBrandMapper;
     private final MerchantMapper merchantMapper;
@@ -190,37 +191,115 @@ public class ItemService {
 
     /**
      * 新增物料
+     * <p>
+     * 一个 ItemBo 的 sku 列表写入 wms_basic_sku 多行，item_id 保持一致；
+     * 新商品的 item_id 取第一行自增主键（不依赖 MAX+1，避免并发重号）。
      *
      * @param bo
      */
     @Transactional
     public void insertByForm(ItemBo bo) {
         validateBoBeforeSave(bo);
-        Item item = MapstructUtils.convert(bo, Item.class);
-        itemMapper.insert(item);
-        itemSkuService.setItemId(bo.getSku(), item.getId());
-        normalizeSku(bo.getSku(), item);
-        itemSkuService.saveOrUpdateBatchByBo(bo.getSku());
+        List<ItemSkuBo> skuList = bo.getSku();
+        normalizeSku(skuList, bo);
+        // 先插入第一行（没有规格时也插入一行占位），再用其主键作为新商品 item_id
+        ItemSkuBo firstSku = CollUtil.isEmpty(skuList) ? null : skuList.get(0);
+        BasicSku first = buildBasicSku(bo, firstSku, 0L);
+        basicSkuMapper.insert(first);
+        Long itemId = first.getId();
+        BasicSku itemIdPatch = new BasicSku();
+        itemIdPatch.setId(itemId);
+        itemIdPatch.setItemId(itemId);
+        basicSkuMapper.updateById(itemIdPatch);
+        if (CollUtil.size(skuList) <= 1) {
+            return;
+        }
+        for (int i = 1; i < skuList.size(); i++) {
+            basicSkuMapper.insert(buildBasicSku(bo, skuList.get(i), itemId));
+        }
     }
 
     /**
      * 修改物料
+     * <p>
+     * 商品级字段同步到该 item_id 的所有行；已有规格按 id 更新，新规格插入新行。
      *
      * @param bo
      */
     @Transactional
     public void updateByForm(ItemBo bo) {
         validateBoBeforeSave(bo);
-        itemMapper.updateById(MapstructUtils.convert(bo, Item.class));
-        itemSkuService.setItemId(bo.getSku(), bo.getId());
-        normalizeSku(bo.getSku(), MapstructUtils.convert(bo, Item.class));
-        itemSkuService.saveOrUpdateBatchByBo(bo.getSku());
+        if (itemMapper.selectVoById(bo.getId()) == null) {
+            throw new ServiceException("商品不存在");
+        }
+        List<BasicSku> rows = basicSkuMapper.selectList(
+            Wrappers.<BasicSku>lambdaQuery().eq(BasicSku::getItemId, bo.getId()));
+        // 商品级字段同步到该商品的所有 SKU 行
+        for (BasicSku row : rows) {
+            BasicSku patch = buildBasicSku(bo, null, bo.getId());
+            patch.setId(row.getId());
+            basicSkuMapper.updateById(patch);
+        }
+        List<ItemSkuBo> skuList = bo.getSku();
+        normalizeSku(skuList, bo);
+        if (CollUtil.isNotEmpty(skuList)) {
+            Set<Long> rowIds = rows.stream().map(BasicSku::getId).collect(Collectors.toSet());
+            for (ItemSkuBo skuBo : skuList) {
+                if (skuBo.getId() != null) {
+                    Assert.isTrue(rowIds.contains(skuBo.getId()), "规格不属于当前商品，无法保存");
+                    BasicSku patch = new BasicSku();
+                    patch.setId(skuBo.getId());
+                    copySkuFields(patch, skuBo);
+                    basicSkuMapper.updateById(patch);
+                } else {
+                    basicSkuMapper.insert(buildBasicSku(bo, skuBo, bo.getId()));
+                }
+            }
+        } else if (rows.isEmpty()) {
+            basicSkuMapper.insert(buildBasicSku(bo, null, bo.getId()));
+        }
     }
 
     /**
-     * 规格名称/编码不再由页面填写：为空时补默认值；体积=长*宽*高
+     * 组装 wms_basic_sku 行：商品级字段来自 ItemBo，SKU 字段来自 ItemSkuBo（可为空）
      */
-    private void normalizeSku(List<ItemSkuBo> skuList, Item item) {
+    private BasicSku buildBasicSku(ItemBo bo, ItemSkuBo sku, Long itemId) {
+        BasicSku row = new BasicSku();
+        row.setItemId(itemId);
+        row.setItemCode(bo.getItemCode());
+        row.setItemName(bo.getItemName());
+        row.setItemModel(bo.getItemModel());
+        row.setItemCategory(bo.getItemCategory());
+        row.setItemBrand(bo.getItemBrand());
+        row.setItemLevel(bo.getItemLevel());
+        row.setSupplierId(bo.getSupplierId());
+        row.setUnit(bo.getUnit());
+        row.setItemImage(bo.getItemImage());
+        row.setSellingPrice(bo.getSellingPrice());
+        row.setDeliveryDays(bo.getDeliveryDays());
+        row.setSafetyStock(bo.getSafetyStock());
+        row.setRemark(bo.getRemark());
+        if (sku != null) {
+            copySkuFields(row, sku);
+        }
+        return row;
+    }
+
+    private void copySkuFields(BasicSku row, ItemSkuBo sku) {
+        row.setSkuCode(sku.getSkuCode());
+        row.setBarcode(sku.getBarcode());
+        row.setSpec(sku.getSpec());
+        row.setLength(sku.getLength());
+        row.setWidth(sku.getWidth());
+        row.setHeight(sku.getHeight());
+        row.setVolume(sku.getVolume());
+        row.setNetWeight(sku.getNetWeight());
+    }
+
+    /**
+     * 规格名称/编码不再由页面填写：为空时补默认值；规格与体积由 ItemSkuService 统一计算
+     */
+    private void normalizeSku(List<ItemSkuBo> skuList, ItemBo item) {
         if (CollUtil.isEmpty(skuList)) {
             return;
         }
@@ -231,15 +310,7 @@ public class ItemService {
             if (StrUtil.isBlank(sku.getSkuCode())) {
                 sku.setSkuCode(item.getItemCode());
             }
-            if (sku.getLength() != null && sku.getWidth() != null && sku.getHeight() != null) {
-                BigDecimal volume = sku.getLength()
-                    .multiply(sku.getWidth())
-                    .multiply(sku.getHeight())
-                    .divide(new BigDecimal("1000000"), 3, RoundingMode.HALF_UP);
-                sku.setVolume(volume);
-            } else if (sku.getVolume() == null) {
-                sku.setVolume(BigDecimal.ZERO);
-            }
+            itemSkuService.normalizeSpec(sku);
         }
     }
 
@@ -300,13 +371,15 @@ public class ItemService {
 
 
     /**
-     * 批量删除物料
+     * 批量删除物料：先校验规格是否被库存等业务引用，再删除 wms_basic_sku 中该商品的全部行
      */
     @Transactional
     public void deleteById(Long id) {
         List<Long> skuIds = itemSkuService.queryByItemId(id).stream().map(ItemSkuVo::getId).toList();
-        itemMapper.deleteById(id);
-        itemSkuService.deleteByIds(skuIds);
+        if (CollUtil.isNotEmpty(skuIds)) {
+            itemSkuService.deleteByIds(skuIds);
+        }
+        basicSkuMapper.delete(Wrappers.<BasicSku>lambdaQuery().eq(BasicSku::getItemId, id));
     }
 
 }
