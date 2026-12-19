@@ -1,0 +1,7 @@
+SET NAMES utf8mb4;
+INSERT INTO sys_role_menu (role_id,menu_id) SELECT DISTINCT rm.role_id,2132 FROM sys_role_menu rm WHERE rm.menu_id IN (2107,2108,2109) AND NOT EXISTS (SELECT 1 FROM sys_role_menu x WHERE x.role_id=rm.role_id AND x.menu_id=2132);
+INSERT INTO sys_role_menu (role_id,menu_id) SELECT DISTINCT rm.role_id,2133 FROM sys_role_menu rm WHERE rm.menu_id IN (2107,2108,2109) AND NOT EXISTS (SELECT 1 FROM sys_role_menu x WHERE x.role_id=rm.role_id AND x.menu_id=2133);
+INSERT INTO sys_role_menu (role_id,menu_id) SELECT DISTINCT rm.role_id,2129 FROM sys_role_menu rm WHERE rm.menu_id IN (2103,2104) AND NOT EXISTS (SELECT 1 FROM sys_role_menu x WHERE x.role_id=rm.role_id AND x.menu_id=2129);
+INSERT INTO sys_role_menu (role_id,menu_id) SELECT DISTINCT rm.role_id,2130 FROM sys_role_menu rm WHERE rm.menu_id IN (2103,2104) AND NOT EXISTS (SELECT 1 FROM sys_role_menu x WHERE x.role_id=rm.role_id AND x.menu_id=2130);
+INSERT INTO sys_role_menu (role_id,menu_id) SELECT DISTINCT rm.role_id,2131 FROM sys_role_menu rm WHERE rm.menu_id IN (2105,2106) AND NOT EXISTS (SELECT 1 FROM sys_role_menu x WHERE x.role_id=rm.role_id AND x.menu_id=2131);
+INSERT INTO sys_role_menu (role_id,menu_id) SELECT DISTINCT rm.role_id,2134 FROM sys_role_menu rm WHERE rm.menu_id=2003 AND NOT EXISTS (SELECT 1 FROM sys_role_menu x WHERE x.role_id=rm.role_id AND x.menu_id=2134);

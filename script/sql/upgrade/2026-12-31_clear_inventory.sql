@@ -1,0 +1,10 @@
+SET NAMES utf8mb4;
+START TRANSACTION;
+DELETE FROM wms_inventory;
+DELETE FROM wms_inventory_detail;
+DELETE FROM wms_inventory_history;
+UPDATE inventory_location SET status = 1;
+COMMIT;
+ALTER TABLE wms_inventory AUTO_INCREMENT = 1;
+ALTER TABLE wms_inventory_detail AUTO_INCREMENT = 1;
+ALTER TABLE wms_inventory_history AUTO_INCREMENT = 1;

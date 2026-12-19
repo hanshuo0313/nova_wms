@@ -49,6 +49,7 @@ public class ItemBo extends BaseEntity {
     /**
      * 供应商ID
      */
+    @NotNull(message = "供应商不能为空", groups = { AddGroup.class, EditGroup.class })
     private Long supplierId;
 
     /**
@@ -60,6 +61,7 @@ public class ItemBo extends BaseEntity {
     /**
      * 级别
      */
+    @NotBlank(message = "等级不能为空", groups = { AddGroup.class, EditGroup.class })
     private String itemLevel;
 
     /**
@@ -80,6 +82,7 @@ public class ItemBo extends BaseEntity {
     /**
      * 型号
      */
+    @NotBlank(message = "型号不能为空", groups = { AddGroup.class, EditGroup.class })
     private String itemModel;
 
     /**

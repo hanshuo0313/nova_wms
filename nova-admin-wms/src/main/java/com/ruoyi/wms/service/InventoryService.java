@@ -159,7 +159,7 @@ public class InventoryService extends ServiceImpl<InventoryMapper, Inventory> {
      * 安全库存预警：按仓库比较现有库存与物料安全库存水位
      */
     public TableDataInfo<InventoryVo> querySafetyStockAlert(InventoryBo bo, PageQuery pageQuery) {
-        return TableDataInfo.build(inventoryMapper.selectSafetyStockPage(pageQuery.build(), bo));
+        return TableDataInfo.build(inventoryMapper.selectSafetyStockPage(pageQuery.build(), bo, WarehouseScopeUtils.getWarehouseIds()));
     }
 
     /**
@@ -663,7 +663,11 @@ public class InventoryService extends ServiceImpl<InventoryMapper, Inventory> {
         BigDecimal max = location.getVolume();
         if (max == null) {
             if (location.getLength() != null && location.getWidth() != null && location.getHeight() != null) {
-                max = location.getLength().multiply(location.getWidth()).multiply(location.getHeight());
+                // 长宽高单位 cm，体积按现设计换算为 m³（除以 1,000,000，保留 3 位小数）
+                max = location.getLength()
+                    .multiply(location.getWidth())
+                    .multiply(location.getHeight())
+                    .divide(new BigDecimal("1000000"), 3, java.math.RoundingMode.HALF_UP);
             }
         }
         if (max == null) {

@@ -7,17 +7,21 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <resultMap id="itemSkuMapVo" type="com.ruoyi.wms.domain.vo.ItemSkuMapVo">
         <association property="item" javaType="com.ruoyi.wms.domain.vo.ItemVo">
             <id property="id" column="item_id"/> <!-- 映射 item 的 id -->
+            <result property="sellingPrice" column="item_selling_price"/>
         </association>
         <association property="itemSku" javaType="com.ruoyi.wms.domain.vo.ItemSkuVo">
             <id property="id" column="sku_id"/> <!-- 映射 item 的 id -->
+            <result property="sellingPrice" column="sku_selling_price"/>
         </association>
     </resultMap>
 
     <select id="queryItemSkuMapVos" resultMap="itemSkuMapVo">
         select
             sku.id as sku_id,
+            sku.selling_price as sku_selling_price,
             sku.*,
             item.id as item_id,
+            item.selling_price as item_selling_price,
             item.*
         from wms_item_sku sku
         inner join wms_item item on sku.item_id=item.id
@@ -30,8 +34,10 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <select id="queryItemSkuMapVo" resultMap="itemSkuMapVo">
         select
         sku.id as sku_id,
+        sku.selling_price as sku_selling_price,
         sku.*,
         item.id as item_id,
+        item.selling_price as item_selling_price,
         item.*
         from wms_item_sku sku
         inner join wms_item item on sku.item_id=item.id
@@ -41,8 +47,10 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <select id="selectByBo" resultMap="itemSkuMapVo">
         select
             sku.id as sku_id,
+            sku.selling_price as sku_selling_price,
             sku.*,
             item.id as item_id,
+            item.selling_price as item_selling_price,
             item.*
         from wms_item_sku sku
         inner join wms_item item on sku.item_id=item.id

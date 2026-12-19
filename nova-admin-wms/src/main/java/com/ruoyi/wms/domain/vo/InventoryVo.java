@@ -11,7 +11,7 @@ import java.io.Serializable;
 import java.math.BigDecimal;
 
 /**
- * 搴撳瓨瑙嗗浘瀵硅薄 wms_inventory
+ * 库存视图对象 wms_inventory
  *
  * @author zcc
  * @date 2024-07-19
@@ -31,29 +31,29 @@ public class InventoryVo implements Serializable {
     private Long id;
 
     /**
-     * 瑙勬牸ID
+     * 规格ID
      */
-    @ExcelProperty(value = "瑙勬牸ID")
+    @ExcelProperty(value = "规格ID")
     private Long skuId;
 
     private Long purchaseOrderId;
 
     /**
-     * 业务字段说明
+     * 仓库ID
      */
-    @ExcelProperty(value = "操作失败")
+    @ExcelProperty(value = "仓库ID")
     private Long warehouseId;
 
     /**
-     * 浠撳簱鍚嶇О
+     * 仓库名称
      */
-    @ExcelProperty(value = "浠撳簱")
+    @ExcelProperty(value = "仓库")
     private String warehouseName;
 
     /**
-     * 业务字段说明
+     * 库位编码
      */
-    @ExcelProperty(value = "操作失败")
+    @ExcelProperty(value = "库位编码")
     private String stockCode;
 
     /**
@@ -76,27 +76,27 @@ public class InventoryVo implements Serializable {
     private String defectReason;
 
     /**
-     * 搴撳瓨
+     * 库存
      */
-    @ExcelProperty(value = "搴撳瓨")
+    @ExcelProperty(value = "库存")
     private BigDecimal quantity;
 
     /**
-     * 业务字段说明
+     * 锁定数量
      */
     @ExcelProperty(value = "锁定数量")
     private BigDecimal lockedQuantity;
 
     /**
-     * 业务字段说明
+     * 可用数量
      */
     @ExcelProperty(value = "可用数量")
     private BigDecimal availableQuantity;
 
     /**
-     * 业务字段说明
+     * 移动次数
      */
-    @ExcelProperty(value = "操作失败")
+    @ExcelProperty(value = "移动次数")
     private Integer moveCount;
 
     /**
@@ -136,15 +136,15 @@ public class InventoryVo implements Serializable {
     private BigDecimal volume;
 
     /**
-     * 渚涘簲鍟嗗悕绉?
+     * 供应商名称
      */
-    @ExcelProperty(value = "渚涘簲鍟?")
+    @ExcelProperty(value = "供应商名称")
     private String supplierName;
 
     /**
-     * 澶囨敞
+     * 备注
      */
-    @ExcelProperty(value = "澶囨敞")
+    @ExcelProperty(value = "备注")
     private String remark;
 
     private ItemSkuVo itemSku;

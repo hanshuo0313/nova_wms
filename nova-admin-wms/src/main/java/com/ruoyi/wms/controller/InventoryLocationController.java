@@ -15,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.constraints.*;
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import cn.dev33.satoken.annotation.SaMode;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.validation.annotation.Validated;
 import com.ruoyi.common.idempotent.annotation.RepeatSubmit;
@@ -127,7 +128,6 @@ public class InventoryLocationController extends BaseController {
      *
      * @param id 主键
      */
-    @SaCheckPermission("wms:location:query")
     @GetMapping("/{id}")
     public R<InventoryLocationVo> getInfo(@NotNull(message = "主键不能为空")
                                      @PathVariable Long id) {
@@ -137,7 +137,7 @@ public class InventoryLocationController extends BaseController {
     /**
      * 新增库位管理
      */
-    @SaCheckPermission("wms:location:add")
+    @SaCheckPermission(value = {"wms:location:add", "wms:location:batchAdd"}, mode = SaMode.OR)
     @Log(title = "库位管理", businessType = BusinessType.INSERT)
     @RepeatSubmit()
     @PostMapping()

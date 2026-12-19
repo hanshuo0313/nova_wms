@@ -25,7 +25,7 @@ public class ItemSku extends BaseEntity {
     private Long id;
 
     /**
-     * 瑙勬牸鍚嶇О
+     * 规格名称
      */
     private String skuName;
 
@@ -35,12 +35,12 @@ public class ItemSku extends BaseEntity {
     private Long itemId;
 
     /**
-     * 鏉＄爜
+     * 条码
      */
     private String barcode;
 
     /**
-     * 业务字段说明
+     * SKU编码
      */
     private String skuCode;
 
@@ -51,42 +51,42 @@ public class ItemSku extends BaseEntity {
 
 
     /**
-     * 闀?cm)
+     * 长(cm)
      */
     private BigDecimal length;
 
     /**
-     * 瀹?cm)
+     * 宽(cm)
      */
     private BigDecimal width;
 
     /**
-     * 楂?cm)
+     * 高(cm)
      */
     private BigDecimal height;
 
     /**
-     * 业务字段说明
+     * 体积(m³)
      */
     private BigDecimal volume;
 
     /**
-     * 姣涢噸(kg)
+     * 毛重(kg)
      */
     private BigDecimal grossWeight;
 
     /**
-     * 鍑€閲?kg)
+     * 净重(kg)
      */
     private BigDecimal netWeight;
 
     /**
-     * 鎴愭湰浠?鍏?
+     * 成本价(元)
      */
     private BigDecimal costPrice;
 
     /**
-     * 业务字段说明
+     * 销售价(元)
      */
     private BigDecimal sellingPrice;
 }

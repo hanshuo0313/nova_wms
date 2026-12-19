@@ -9,6 +9,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.Collection;
+import java.util.List;
 
 /**
  * 库存Mapper接口
@@ -46,6 +47,6 @@ public interface InventoryMapper extends BaseMapperPlus<Inventory, InventoryVo> 
     /**
      * 安全库存预警：按仓库+SKU汇总库存后与安全库存比较
      */
-    Page<InventoryVo> selectSafetyStockPage(Page<InventoryVo> page, @Param("bo") InventoryBo bo);
+    Page<InventoryVo> selectSafetyStockPage(Page<InventoryVo> page, @Param("bo") InventoryBo bo, @Param("warehouseScopeIds") List<Long> warehouseScopeIds);
 
 }

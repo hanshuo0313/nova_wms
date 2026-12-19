@@ -10,7 +10,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 /**
- * 鍏ュ簱鍗曡鍥惧璞?wms_receipt_order
+ * 入库单视图对象 wms_receipt_order
  *
  * @author zcc
  * @date 2024-07-19
@@ -22,25 +22,25 @@ import lombok.EqualsAndHashCode;
 public class ReceiptOrderVo extends BaseOrderVo<ReceiptOrderDetailVo> {
 
     /**
-     * 鍏ュ簱绫诲瀷
+     * 入库类型
      */
-    @ExcelProperty(value = "鎿嶄綔绫诲瀷")
+    @ExcelProperty(value = "操作类型")
     private Long optType;
 
     /**
-     * 渚涘簲鍟?
+     * 供应商ID
      */
-    @ExcelProperty(value = "瀵规帴鍟嗗id")
+    @ExcelProperty(value = "对接商家id")
     private Long merchantId;
 
     /**
-     * 业务字段说明
+     * 业务单号
      */
-    @ExcelProperty(value = "操作失败")
+    @ExcelProperty(value = "业务单号")
     private String bizOrderNo;
 
     /**
-     * 鍏ュ簱绫诲瀷 1閲囪喘鍏ュ簱 2棰嗘枡杩斿簱 3鍏朵粬鍏ュ簱
+     * 入库类型 1采购入库 2领料返库 3其他入库
      */
     @ExcelProperty(value = "入库类型", converter = ExcelDictConvert.class)
     @ExcelDictFormat(readConverterExp = "1=采购入库,2=领料返库,3=其他入库")

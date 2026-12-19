@@ -50,8 +50,9 @@ public class PadController extends BaseController {
     @SaCheckPermission("wms:receipt:all")
     @GetMapping("/receipt/orders")
     public TableDataInfo<ReceiptOrderVo> pendingReceipts(ReceiptOrderBo bo, PageQuery pageQuery) {
-        // 仅待入库（质检完成）的入库单可以上架
-        bo.setReceiveStatus(2);
+        // 采购入库单仅待入库（质检完成）可上架；其他入库单收货状态为空，可直接上架
+        bo.setReceiveStatus(null);
+        bo.getParams().put("padPending", Boolean.TRUE);
         return receiptOrderService.queryPageList(bo, pageQuery);
     }
 

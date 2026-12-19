@@ -93,15 +93,15 @@ public class InventoryLocationVo implements Serializable {
     private java.math.BigDecimal height;
 
     /**
-     * 容积(cm³)
+     * 容积(m³)
      */
-    @ExcelProperty(value = "最大体积(cm³)")
+    @ExcelProperty(value = "最大体积(m³)")
     private java.math.BigDecimal volume;
 
     /**
-     * 可用体积(cm³)
+     * 可用体积(m³)
      */
-    @ExcelProperty(value = "可用体积(cm³)")
+    @ExcelProperty(value = "可用体积(m³)")
     private java.math.BigDecimal availableVolume;
 
     /**

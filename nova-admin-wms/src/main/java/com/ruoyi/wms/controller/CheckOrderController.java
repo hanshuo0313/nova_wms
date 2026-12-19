@@ -72,7 +72,7 @@ public class CheckOrderController extends BaseController {
     /**
      * 新增库存盘点单据
      */
-    @SaCheckPermission("wms:check:all")
+    @SaCheckPermission("wms:check:add")
     @Log(title = "库存盘点单据", businessType = BusinessType.INSERT)
     @RepeatSubmit()
     @PostMapping()
@@ -85,7 +85,7 @@ public class CheckOrderController extends BaseController {
     /**
      * 修改库存盘点单据
      */
-    @SaCheckPermission("wms:check:all")
+    @SaCheckPermission("wms:check:edit")
     @Log(title = "库存盘点单据", businessType = BusinessType.UPDATE)
     @RepeatSubmit()
     @PutMapping()
@@ -97,7 +97,7 @@ public class CheckOrderController extends BaseController {
     /**
      * 按盘点方式生成盘点明细（全盘/动盘/指定）
      */
-    @SaCheckPermission("wms:check:all")
+    @SaCheckPermission("wms:check:add")
     @PostMapping("/generate")
     public R<java.util.List<com.ruoyi.wms.domain.bo.CheckOrderDetailBo>> generate(@RequestBody CheckOrderBo bo) {
         return R.ok(checkOrderService.generateDetails(bo));
@@ -106,7 +106,7 @@ public class CheckOrderController extends BaseController {
     /**
      * PAD 端逐项盘点确认
      */
-    @SaCheckPermission("wms:check:all")
+    @SaCheckPermission("wms:check:edit")
     @Log(title = "库存盘点单据", businessType = BusinessType.UPDATE)
     @PostMapping("/padConfirm")
     public R<Void> padConfirm(@RequestBody java.util.Map<String, Object> body) {
@@ -135,7 +135,7 @@ public class CheckOrderController extends BaseController {
     /**
      * 盘库结束
      */
-    @SaCheckPermission("wms:check:all")
+    @SaCheckPermission("wms:check:edit")
     @Log(title = "库存盘点单据", businessType = BusinessType.UPDATE)
     @RepeatSubmit()
     @PostMapping("/check")
@@ -150,7 +150,7 @@ public class CheckOrderController extends BaseController {
      *
      * @param id 主键
      */
-    @SaCheckPermission("wms:check:all")
+    @SaCheckPermission("wms:check:remove")
     @Log(title = "库存盘点单据", businessType = BusinessType.DELETE)
     @DeleteMapping("/{id}")
     public R<Void> remove(@NotNull(message = "主键不能为空")

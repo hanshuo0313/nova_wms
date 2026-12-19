@@ -5,7 +5,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 /**
- * 鍏ュ簱鍗曞璞?wms_receipt_order
+ * 入库单对象 wms_receipt_order
  *
  * @author zcc
  * @date 2024-07-19
@@ -15,40 +15,40 @@ import lombok.EqualsAndHashCode;
 @TableName("wms_receipt_order")
 public class ReceiptOrder extends BaseOrder {
     /**
-     * 浠撳簱id
+     * 仓库id
      */
     private Long warehouseId;
 
     /**
-     * 鍏ュ簱绫诲瀷
+     * 入库类型
      */
     private Long optType;
     /**
-     * 业务字段说明
+     * 业务单号
      */
     private String bizOrderNo;
     /**
-     * 渚涘簲鍟?
+     * 供应商ID
      */
     private Long merchantId;
 
     /**
-     * 鍏ュ簱绫诲瀷 1閲囪喘鍏ュ簱 2棰嗘枡杩斿簱 3鍏朵粬鍏ュ簱
+     * 入库类型 1采购入库 2领料返库 3其他入库
      */
     private Integer receiptType;
 
     /**
-     * 业务字段说明
+     * 来源单ID
      */
     private Long sourceOrderId;
 
     /**
-     * 鏉ユ簮鍗曞彿
+     * 来源单号
      */
     private String sourceOrderNo;
 
     /**
-     * 业务字段说明
+     * 操作数量
      */
     private java.math.BigDecimal operatedQuantity;
 

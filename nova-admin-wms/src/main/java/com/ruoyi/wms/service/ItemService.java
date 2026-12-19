@@ -12,6 +12,7 @@ import com.ruoyi.common.mybatis.core.page.TableDataInfo;
 import com.ruoyi.wms.domain.bo.ItemBo;
 import com.ruoyi.wms.domain.bo.ItemSkuBo;
 import com.ruoyi.wms.domain.entity.BasicSku;
+import com.ruoyi.wms.domain.entity.ItemWarehouse;
 import com.ruoyi.wms.domain.entity.Item;
 import com.ruoyi.wms.domain.entity.ItemBrand;
 import com.ruoyi.wms.domain.entity.ItemCategory;
@@ -29,6 +30,8 @@ import com.ruoyi.wms.utils.WarehouseScopeUtils;
 import com.ruoyi.wms.mapper.MerchantMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
+
+import java.math.BigDecimal;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -49,6 +52,7 @@ public class ItemService {
     private final ItemCategoryMapper itemCategoryMapper;
     private final ItemBrandMapper itemBrandMapper;
     private final MerchantMapper merchantMapper;
+    private final ItemWarehouseService itemWarehouseService;
 
     /**
      * 查询物料
@@ -58,6 +62,11 @@ public class ItemService {
         ItemVo vo = itemMapper.selectVoById(id);
         if (vo != null) {
             fillExtra(List.of(vo));
+            // 编辑页安全库存水位取该商品已分配仓库关系的首个值
+            if (vo.getSkuId() != null) {
+                List<ItemWarehouse> relations = itemWarehouseService.listBySkuId(vo.getSkuId());
+                vo.setSafetyStock(CollUtil.isEmpty(relations) ? null : relations.get(0).getSaftyStock());
+            }
         }
         return vo;
     }
@@ -158,6 +167,16 @@ public class ItemService {
                 vo.setGrossWeight(sku.getGrossWeight());
                 vo.setNetWeight(sku.getNetWeight());
                 vo.setCostPrice(sku.getCostPrice());
+                List<ItemWarehouse> relations = itemWarehouseService.listBySkuId(sku.getId());
+                BigDecimal totalSafety = BigDecimal.ZERO;
+                boolean hasRelation = false;
+                for (ItemWarehouse relation : relations) {
+                    if (relation.getSaftyStock() != null) {
+                        totalSafety = totalSafety.add(relation.getSaftyStock());
+                        hasRelation = true;
+                    }
+                }
+                vo.setSafetyStock(hasRelation ? totalSafety : null);
             }
         }
     }
@@ -258,6 +277,7 @@ public class ItemService {
         } else if (rows.isEmpty()) {
             basicSkuMapper.insert(buildBasicSku(bo, null, bo.getId()));
         }
+        // 商品修改仅维护商品主数据；仓库维度扩展数据（安全库存水位）由「维护」功能单独维护
     }
 
     /**
@@ -277,7 +297,6 @@ public class ItemService {
         row.setItemImage(bo.getItemImage());
         row.setSellingPrice(bo.getSellingPrice());
         row.setDeliveryDays(bo.getDeliveryDays());
-        row.setSafetyStock(bo.getSafetyStock());
         row.setRemark(bo.getRemark());
         if (sku != null) {
             copySkuFields(row, sku);
@@ -326,6 +345,21 @@ public class ItemService {
         itemBo.setItemCode(StrUtil.trim(itemBo.getItemCode()));
         validateItemCode(itemBo);
         validateItemSkuName(itemBo.getSku());
+        // 商品主数据必填字段：供应商、等级、型号、长宽高、重量
+        Assert.notNull(itemBo.getSupplierId(), "供应商不能为空");
+        Assert.isTrue(StrUtil.isNotBlank(itemBo.getItemLevel()), "等级不能为空");
+        Assert.isTrue(StrUtil.isNotBlank(itemBo.getItemModel()), "型号不能为空");
+        List<ItemSkuBo> skuList = itemBo.getSku();
+        Assert.isTrue(CollUtil.isNotEmpty(skuList), "规格不能为空");
+        ItemSkuBo firstSku = skuList.get(0);
+        Assert.notNull(firstSku.getLength(), "长度不能为空");
+        Assert.notNull(firstSku.getWidth(), "宽度不能为空");
+        Assert.notNull(firstSku.getHeight(), "高度不能为空");
+        Assert.notNull(firstSku.getNetWeight(), "重量不能为空");
+        Assert.isTrue(firstSku.getLength().signum() > 0, "长度必须大于0");
+        Assert.isTrue(firstSku.getWidth().signum() > 0, "宽度必须大于0");
+        Assert.isTrue(firstSku.getHeight().signum() > 0, "高度必须大于0");
+        Assert.isTrue(firstSku.getNetWeight().signum() > 0, "重量必须大于0");
     }
 
     /**
@@ -377,6 +411,7 @@ public class ItemService {
     public void deleteById(Long id) {
         List<Long> skuIds = itemSkuService.queryByItemId(id).stream().map(ItemSkuVo::getId).toList();
         if (CollUtil.isNotEmpty(skuIds)) {
+            itemWarehouseService.deleteBySkuIds(skuIds);
             itemSkuService.deleteByIds(skuIds);
         }
         basicSkuMapper.delete(Wrappers.<BasicSku>lambdaQuery().eq(BasicSku::getItemId, id));

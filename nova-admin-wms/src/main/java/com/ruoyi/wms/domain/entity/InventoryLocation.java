@@ -69,7 +69,7 @@ public class InventoryLocation extends BaseEntity {
     private java.math.BigDecimal height;
 
     /**
-     * 容积(cm³)
+     * 容积(m³)
      */
     private java.math.BigDecimal volume;
 

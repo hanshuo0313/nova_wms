@@ -1,0 +1,8 @@
+SET NAMES utf8mb4;
+UPDATE sys_menu SET perms='wms:warehouse:add' WHERE menu_id=1075;
+INSERT INTO sys_menu (menu_id,menu_name,parent_id,order_num,path,component,query_param,is_frame,is_cache,menu_type,visible,status,perms,icon,create_by,create_time,remark) SELECT 2124,'仓库删除',120,3,'',NULL,NULL,0,0,'F','1','1','wms:warehouse:remove','#','admin',NOW(),'仓库删除' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id=2124);
+INSERT INTO sys_menu (menu_id,menu_name,parent_id,order_num,path,component,query_param,is_frame,is_cache,menu_type,visible,status,perms,icon,create_by,create_time,remark) SELECT 2125,'供应商删除',119,3,'',NULL,NULL,0,0,'F','1','1','wms:merchant:remove','#','admin',NOW(),'供应商删除' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id=2125);
+INSERT INTO sys_menu (menu_id,menu_name,parent_id,order_num,path,component,query_param,is_frame,is_cache,menu_type,visible,status,perms,icon,create_by,create_time,remark) SELECT 2126,'品牌删除',122,3,'',NULL,NULL,0,0,'F','1','1','wms:itemBrand:remove','#','admin',NOW(),'品牌删除' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id=2126);
+INSERT INTO sys_role_menu (role_id,menu_id) SELECT rm.role_id,2124 FROM sys_role_menu rm WHERE rm.menu_id=120 AND NOT EXISTS (SELECT 1 FROM sys_role_menu x WHERE x.role_id=rm.role_id AND x.menu_id=2124);
+INSERT INTO sys_role_menu (role_id,menu_id) SELECT rm.role_id,2125 FROM sys_role_menu rm WHERE rm.menu_id=119 AND NOT EXISTS (SELECT 1 FROM sys_role_menu x WHERE x.role_id=rm.role_id AND x.menu_id=2125);
+INSERT INTO sys_role_menu (role_id,menu_id) SELECT rm.role_id,2126 FROM sys_role_menu rm WHERE rm.menu_id=122 AND NOT EXISTS (SELECT 1 FROM sys_role_menu x WHERE x.role_id=rm.role_id AND x.menu_id=2126);

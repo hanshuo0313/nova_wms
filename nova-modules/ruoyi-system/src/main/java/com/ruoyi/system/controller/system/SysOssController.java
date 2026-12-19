@@ -51,10 +51,10 @@ public class SysOssController extends BaseController {
 
     /**
      * 查询OSS对象基于id串
+     * 文件/图片查看权限跟随业务数据权限，不再要求 OSS 管理权限
      *
      * @param ossIds OSS对象ID串
      */
-    @SaCheckPermission("system:oss:list")
     @GetMapping("/listByIds/{ossIds}")
     public R<List<SysOssVo>> listByIds(@NotEmpty(message = "主键不能为空")
                                        @PathVariable Long[] ossIds) {
@@ -64,10 +64,10 @@ public class SysOssController extends BaseController {
 
     /**
      * 上传OSS对象存储
+     * 上传权限跟随业务数据权限（能编辑对应业务数据的用户即可上传附件）
      *
      * @param file 文件
      */
-    @SaCheckPermission("system:oss:upload")
     @Log(title = "OSS对象存储", businessType = BusinessType.INSERT)
     @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public R<Map<String, String>> upload(@RequestPart("file") MultipartFile file) {
@@ -84,10 +84,10 @@ public class SysOssController extends BaseController {
 
     /**
      * 下载OSS对象
+     * 下载权限跟随业务数据权限，不再要求 OSS 管理权限
      *
      * @param ossId OSS对象ID
      */
-    @SaCheckPermission("system:oss:download")
     @GetMapping("/download/{ossId}")
     public void download(@PathVariable Long ossId, HttpServletResponse response) throws IOException {
         sysSssService.download(ossId,response);

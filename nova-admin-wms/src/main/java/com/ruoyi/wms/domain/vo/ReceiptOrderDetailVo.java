@@ -8,7 +8,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 /**
- * 鍏ュ簱鍗曡鎯呰鍥惧璞?wms_receipt_order_detail
+ * 入库单详情视图对象 wms_receipt_order_detail
  *
  * @author zcc
  * @date 2024-07-19

@@ -133,6 +133,11 @@ public class ReceiptOrderService {
         // 仓库数据权限过滤
         List<Long> warehouseScopeIds = WarehouseScopeUtils.getWarehouseIds();
         lqw.in(CollUtil.isNotEmpty(warehouseScopeIds), ReceiptOrder::getWarehouseId, warehouseScopeIds);
+        // PAD 待入库列表：采购入库单需质检完成（2），其他入库单无收货流程、收货状态为空也可直接入库
+        if (Boolean.TRUE.equals(bo.getParams().get("padPending"))) {
+            lqw.apply("((receipt_type = {0} AND receive_status = 2) OR (receipt_type <> {0} AND receive_status IS NULL AND order_status <> {1}))",
+                ServiceConstants.ReceiptType.PURCHASE, ServiceConstants.ReceiptOrderStatus.FINISH);
+        }
         lqw.orderByDesc(BaseEntity::getCreateTime);
         return lqw;
     }
@@ -147,6 +152,11 @@ public class ReceiptOrderService {
         // 创建入库单
         ReceiptOrder add = MapstructUtils.convert(bo, ReceiptOrder.class);
         add.setTotalQuantity(sumQuantity(bo.getDetails()));
+        // 仅采购入库单存在收货状态流转，其他入库单收货状态保持为空、可直接入库
+        if (!ServiceConstants.ReceiptType.PURCHASE.equals(add.getReceiptType())) {
+            add.setReceiveStatus(null);
+            add.setQcStatus(null);
+        }
         receiptOrderMapper.insert(add);
         bo.setId(add.getId());
         List<ReceiptOrderDetailBo> detailBoList = bo.getDetails();
@@ -194,8 +204,11 @@ public class ReceiptOrderService {
         validateLocations(bo);
 
         ReceiptOrder currentReceipt = bo.getId() == null ? null : receiptOrderMapper.selectById(bo.getId());
-        if (currentReceipt != null && (currentReceipt.getReceiveStatus() == null || currentReceipt.getReceiveStatus() != 2)) {
-            throw new BaseException("仅待入库状态的入库单可以执行上架");
+        // 仅采购入库单必须完成收货、质检进入待入库（2）后才能上架；其他入库单无收货流程，直接入库
+        if (currentReceipt != null
+            && ServiceConstants.ReceiptType.PURCHASE.equals(currentReceipt.getReceiptType())
+            && (currentReceipt.getReceiveStatus() == null || currentReceipt.getReceiveStatus() != 2)) {
+            throw new BaseException("仅待入库状态的采购入库单可以执行上架");
         }
 
         // 2. 保存入库单（已存在的单据执行上架时不修改明细结构，只做数量累计）
@@ -290,13 +303,19 @@ public class ReceiptOrderService {
                 : (d.getQuantity() == null ? BigDecimal.ZERO : d.getQuantity());
             return operated.compareTo(plan) >= 0;
         });
-        receiptOrderMapper.update(null, Wrappers.<ReceiptOrder>lambdaUpdate()
+        ReceiptOrder receipt = receiptOrderMapper.selectById(orderId);
+        boolean isPurchase = receipt != null && ServiceConstants.ReceiptType.PURCHASE.equals(receipt.getReceiptType());
+        var updateWrapper = Wrappers.<ReceiptOrder>lambdaUpdate()
             .eq(ReceiptOrder::getId, orderId)
             .set(ReceiptOrder::getOperatedQuantity, total)
-            .set(ReceiptOrder::getReceiveStatus, allDone ? 3 : 2)
             .set(ReceiptOrder::getOrderStatus, allDone
                 ? ServiceConstants.ReceiptOrderStatus.FINISH
-                : ServiceConstants.ReceiptOrderStatus.PENDING));
+                : ServiceConstants.ReceiptOrderStatus.PENDING);
+        // 采购入库单维护收货状态；其他入库单收货状态始终为空
+        if (isPurchase) {
+            updateWrapper.set(ReceiptOrder::getReceiveStatus, allDone ? 3 : 2);
+        }
+        receiptOrderMapper.update(null, updateWrapper);
     }
 
     /**
@@ -403,7 +422,7 @@ public class ReceiptOrderService {
         }
         if (receipt == null) {
             receipt = new ReceiptOrder();
-            receipt.setOrderNo("RK" + purchaseOrder.getOrderNo());
+            receipt.setOrderNo(generateOrderNo());
             receipt.setReceiptType(ServiceConstants.ReceiptType.PURCHASE);
             receipt.setSourceOrderId(purchaseOrderId);
             receipt.setSourceOrderNo(purchaseOrder.getOrderNo());
@@ -546,6 +565,14 @@ public class ReceiptOrderService {
         return details.stream()
             .map(d -> d.getQuantity() == null ? BigDecimal.ZERO : d.getQuantity())
             .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    /**
+     * 生成入库单号：Int + yyyyMMddHHmmss（共17位，字段长度20以内）
+     */
+    public String generateOrderNo() {
+        return "Int" + java.time.LocalDateTime.now()
+            .format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMddHHmmss"));
     }
 
     public void validateReceiptOrderNo(String receiptOrderNo) {        LambdaQueryWrapper<ReceiptOrder> receiptOrderLqw = Wrappers.lambdaQuery();

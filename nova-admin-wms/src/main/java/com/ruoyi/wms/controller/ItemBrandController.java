@@ -79,7 +79,7 @@ public class ItemBrandController extends BaseController {
     /**
      * 新增商品品牌
      */
-    @SaCheckPermission("wms:itemBrand:edit")
+    @SaCheckPermission("wms:itemBrand:add")
     @Log(title = "商品品牌", businessType = BusinessType.INSERT)
     @RepeatSubmit()
     @PostMapping()
@@ -105,7 +105,7 @@ public class ItemBrandController extends BaseController {
      *
      * @param id 主键
      */
-    @SaCheckPermission("wms:itemBrand:edit")
+    @SaCheckPermission("wms:itemBrand:remove")
     @Log(title = "商品品牌", businessType = BusinessType.DELETE)
     @DeleteMapping("/{id}")
     public R<Void> remove(@NotNull(message = "主键不能为空")

@@ -5,7 +5,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 /**
- * 搴撳瓨绉诲姩璇︽儏瀵硅薄 wms_movement_order_detail
+ * 库存移动详情对象 wms_movement_order_detail
  *
  * @author zcc
  * @date 2024-08-09
@@ -16,16 +16,16 @@ import lombok.EqualsAndHashCode;
 public class MovementOrderDetail extends BaseOrderDetail {
 
     /**
-     * 婧愪粨搴?
+     * 源仓库ID
      */
     private Long sourceWarehouseId;
     /**
-     * 鐩爣浠撳簱
+     * 目标仓库
      */
     private Long targetWarehouseId;
 
     /**
-     * 宸叉嫞閫夋暟閲?
+     * 操作数量
      */
     private java.math.BigDecimal operatedQuantity;
 
@@ -45,12 +45,12 @@ public class MovementOrderDetail extends BaseOrderDetail {
     private Long inventoryId;
 
     /**
-     * 宸蹭笂鏋舵暟閲?
+     * 已上架数量
      */
     private java.math.BigDecimal putawayQuantity;
 
     /**
-     * 鐩爣璐т綅
+     * 目标货位
      */
     private String targetStockCode;
 

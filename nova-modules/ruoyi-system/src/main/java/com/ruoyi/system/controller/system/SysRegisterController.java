@@ -27,7 +27,9 @@ public class SysRegisterController extends BaseController {
 
     /**
      * 用户注册
+     * 已停用：sys.account.registerUser 参数已标记删除（is_deleted=1），注册功能代码整体注释
      */
+    /*
     @SaIgnore
     @PostMapping("/register")
     public R<Void> register(@Validated @RequestBody RegisterBody user) {
@@ -37,4 +39,5 @@ public class SysRegisterController extends BaseController {
         registerService.register(user);
         return R.ok();
     }
+    */
 }

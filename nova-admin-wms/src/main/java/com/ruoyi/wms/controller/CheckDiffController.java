@@ -1,6 +1,7 @@
 package com.ruoyi.wms.controller;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.ruoyi.common.core.domain.R;
 import com.ruoyi.common.mybatis.core.page.PageQuery;
@@ -29,6 +30,7 @@ public class CheckDiffController {
     private final CheckDiffDetailMapper checkDiffDetailMapper;
     private final CheckDiffService checkDiffService;
 
+    @SaCheckPermission("wms:check:all")
     @GetMapping("/list")
     public TableDataInfo<CheckDiffOrder> list(String orderNo, Long checkOrderId, Integer status, PageQuery pageQuery) {
         Page<CheckDiffOrder> page = checkDiffOrderMapper.selectPage(pageQuery.build(), Wrappers.<CheckDiffOrder>lambdaQuery()
@@ -39,6 +41,7 @@ public class CheckDiffController {
         return TableDataInfo.build(page);
     }
 
+    @SaCheckPermission("wms:check:all")
     @GetMapping("/{id}")
     public R<java.util.Map<String, Object>> getInfo(@PathVariable Long id) {
         CheckDiffOrder order = checkDiffOrderMapper.selectById(id);
@@ -55,6 +58,7 @@ public class CheckDiffController {
         return result;
     }
 
+    @SaCheckPermission("wms:check:diffCancel")
     @Log(title = "盘点差异单", businessType = BusinessType.UPDATE)
     @PostMapping("/cancel/{id}")
     public R<Void> cancel(@PathVariable Long id) {
@@ -62,6 +66,7 @@ public class CheckDiffController {
         return R.ok();
     }
 
+    @SaCheckPermission("wms:check:diffConfirm")
     @Log(title = "盘点差异单", businessType = BusinessType.UPDATE)
     @PostMapping("/confirm/{id}")
     public R<Void> confirm(@PathVariable Long id) {

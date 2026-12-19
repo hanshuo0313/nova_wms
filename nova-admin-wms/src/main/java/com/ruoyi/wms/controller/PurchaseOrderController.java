@@ -1,6 +1,7 @@
 package com.ruoyi.wms.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import cn.dev33.satoken.annotation.SaMode;
 import com.ruoyi.common.core.domain.R;
 import com.ruoyi.common.core.validate.AddGroup;
 import com.ruoyi.common.core.validate.EditGroup;
@@ -60,7 +61,7 @@ public class PurchaseOrderController extends BaseController {
         return R.ok(purchaseOrderService.queryByOrderNo(orderNo));
     }
 
-    @SaCheckPermission("wms:purchase:add")
+    @SaCheckPermission(value = {"wms:purchase:add", "wms:inventory:generatePurchase"}, mode = SaMode.OR)
     @Log(title = "采购单", businessType = BusinessType.INSERT)
     @RepeatSubmit()
     @PostMapping()
@@ -80,7 +81,7 @@ public class PurchaseOrderController extends BaseController {
     /**
      * 确认采购单并生成采购入库单
      */
-    @SaCheckPermission("wms:purchase:edit")
+    @SaCheckPermission("wms:purchase:confirm")
     @Log(title = "采购单", businessType = BusinessType.UPDATE)
     @PostMapping("/confirm/{id}")
     public R<Void> confirm(@NotNull(message = "主键不能为空") @PathVariable Long id) {
@@ -91,7 +92,7 @@ public class PurchaseOrderController extends BaseController {
     /**
      * 关闭采购单
      */
-    @SaCheckPermission("wms:purchase:edit")
+    @SaCheckPermission("wms:purchase:close")
     @Log(title = "采购单", businessType = BusinessType.UPDATE)
     @PostMapping("/close/{id}")
     public R<Void> close(@NotNull(message = "主键不能为空") @PathVariable Long id) {

@@ -1,6 +1,7 @@
 package com.ruoyi.wms.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import cn.dev33.satoken.annotation.SaMode;
 import com.ruoyi.common.core.domain.R;
 import com.ruoyi.common.core.validate.AddGroup;
 import com.ruoyi.common.core.validate.EditGroup;
@@ -77,7 +78,7 @@ public class ItemController extends BaseController {
     @Log(title = "物料", businessType = BusinessType.INSERT)
     @RepeatSubmit()
     @PostMapping()
-    @SaCheckPermission("wms:item:edit")
+    @SaCheckPermission(value = {"wms:item:add", "wms:item:import", "wms:item:edit"}, mode = SaMode.OR)
     public R<Void> add(@Validated(AddGroup.class) @RequestBody ItemBo form) {
         itemService.insertByForm(form);
         return R.ok();
@@ -101,7 +102,7 @@ public class ItemController extends BaseController {
      */
     @Log(title = "物料", businessType = BusinessType.DELETE)
     @DeleteMapping("/{id}")
-    @SaCheckPermission("wms:item:edit")
+    @SaCheckPermission(value = {"wms:item:remove", "wms:item:edit"}, mode = SaMode.OR)
     public R<Void> remove(@NotNull(message = "主键不能为空")
                           @PathVariable Long id) {
         itemService.deleteById(id);

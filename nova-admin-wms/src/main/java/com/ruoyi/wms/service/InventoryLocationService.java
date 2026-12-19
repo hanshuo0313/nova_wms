@@ -83,9 +83,6 @@ public class InventoryLocationService {
      * 依据库位编码解析 货架-列-层（如 CS01-02-03 → cs01 / 02 / 03），并计算容积
      */
     private void normalize(InventoryLocation location) {
-        if (location.getAvailableVolume() == null) {
-            location.setAvailableVolume(location.getVolume());
-        }
         String code = location.getStockCode();
         if (StringUtils.isNotBlank(code)) {
             String[] parts = code.split("-");
@@ -99,13 +96,16 @@ public class InventoryLocationService {
                 location.setLayerNo(parts[2]);
             }
         }
-        if (location.getLength() != null && location.getWidth() != null && location.getHeight() != null
-            && location.getVolume() == null) {
-            // 长宽高单位 cm，体积换算为 m³
+        if (location.getLength() != null && location.getWidth() != null && location.getHeight() != null) {
+            // 最大体积始终由长宽高实时换算：单位 cm，结果 m³，保留 3 位小数
             location.setVolume(location.getLength()
                 .multiply(location.getWidth())
                 .multiply(location.getHeight())
                 .divide(new java.math.BigDecimal("1000000"), 3, java.math.RoundingMode.HALF_UP));
+        }
+        // 先计算最大体积，再为新增/未维护可用体积的货位初始化可用体积
+        if (location.getAvailableVolume() == null) {
+            location.setAvailableVolume(location.getVolume());
         }
     }
 
@@ -270,8 +270,18 @@ public class InventoryLocationService {
      * 修改库位管理
      */
     public void updateByBo(InventoryLocationBo bo) {
+        InventoryLocation existing = inventoryLocationMapper.selectById(bo.getId());
+        if (existing == null) {
+            throw new ServiceException("库位不存在");
+        }
+        // 货位在非空闲状态时不允许编辑
+        if (existing.getStatus() == null || existing.getStatus() != 1) {
+            throw new ServiceException("货位在非空闲状态时不可编辑");
+        }
         InventoryLocation update = MapstructUtils.convert(bo, InventoryLocation.class);
         normalize(update);
+        // 空闲货位可编辑，编辑后可用体积恢复为最大体积
+        update.setAvailableVolume(update.getVolume());
         inventoryLocationMapper.updateById(update);
     }
 

@@ -44,11 +44,29 @@ public class SysMenuController extends BaseController {
     }
 
     /**
+     * 获取当前用户可用菜单/按钮的显示名称（用于页面按钮文字从菜单管理读取）
+     */
+    @GetMapping("/labels")
+    public R<List<Map<String, Object>>> labels() {
+        List<SysMenuVo> menus = menuService.selectMenuList(new SysMenuBo(), LoginHelper.getUserId());
+        return R.ok(menus.stream()
+            .filter(item -> StringUtils.isNotBlank(item.getPerms()) && StringUtils.isNotBlank(item.getMenuName()))
+            .map(item -> {
+                Map<String, Object> row = new java.util.LinkedHashMap<>();
+                row.put("menuId", item.getMenuId());
+                row.put("menuName", item.getMenuName());
+                row.put("perms", item.getPerms());
+                row.put("menuType", item.getMenuType());
+                return row;
+            })
+            .collect(java.util.stream.Collectors.toList()));
+    }
+
+    /**
      * 根据菜单编号获取详细信息
      *
      * @param menuId 菜单ID
      */
-    @SaCheckPermission("system:menu:query")
     @GetMapping(value = "/{menuId}")
     public R<SysMenuVo> getInfo(@PathVariable Long menuId) {
         return R.ok(menuService.selectMenuById(menuId));

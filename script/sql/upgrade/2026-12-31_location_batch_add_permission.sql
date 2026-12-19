@@ -1,0 +1,3 @@
+SET NAMES utf8mb4;
+INSERT INTO sys_menu (menu_id,menu_name,parent_id,order_num,path,component,query_param,is_frame,is_cache,menu_type,visible,status,perms,icon,create_by,create_time,remark) VALUES (2298,'批量新增',10,6,'',NULL,NULL,0,0,'F','1','1','wms:location:batchAdd','#','admin',NOW(),'库位管理批量新增');
+INSERT INTO sys_role_menu (role_id,menu_id) SELECT DISTINCT rm.role_id,2298 FROM sys_role_menu rm WHERE rm.menu_id=10 AND NOT EXISTS (SELECT 1 FROM sys_role_menu x WHERE x.role_id=rm.role_id AND x.menu_id=2298);

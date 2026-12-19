@@ -4,6 +4,7 @@ import com.alibaba.excel.annotation.ExcelIgnoreUnannotated;
 import com.alibaba.excel.annotation.ExcelProperty;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableLogic;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.ruoyi.common.excel.annotation.ExcelDictFormat;
 import com.ruoyi.common.excel.convert.ExcelDictConvert;
@@ -68,5 +69,9 @@ public class SysConfig extends BaseEntity {
      * 备注
      */
     private String remark;
+
+    /** 逻辑删除：0未删除 1已删除（验证码开关、注册开关参数已删除） */
+    @TableLogic(value = "0", delval = "1")
+    private Integer isDeleted;
 
 }

@@ -27,9 +27,9 @@ public class ItemSkuVo implements Serializable {
     private Long id;
 
     /**
-     * 瑙勬牸鍚嶇О
+     * 规格名称
      */
-    @ExcelProperty(value = "瑙勬牸鍚嶇О")
+    @ExcelProperty(value = "规格名称")
     private String skuName;
 
     /**
@@ -39,15 +39,15 @@ public class ItemSkuVo implements Serializable {
     private Long itemId;
 
     /**
-     * sku鏉＄爜
+     * sku条码
      */
-    @ExcelProperty(value = "sku鏉＄爜")
+    @ExcelProperty(value = "sku条码")
     private String barcode;
 
     /**
-     * 业务字段说明
+     * SKU编码
      */
-    @ExcelProperty(value = "操作失败")
+    @ExcelProperty(value = "SKU编码")
     private String skuCode;
 
     /**
@@ -57,50 +57,50 @@ public class ItemSkuVo implements Serializable {
     private String spec;
 
     /**
-     * 闀?cm)
+     * 长(cm)
      */
-    @ExcelProperty(value = "闀?cm)")
+    @ExcelProperty(value = "长(cm)")
     private BigDecimal length;
 
     /**
-     * 瀹?cm)
+     * 宽(cm)
      */
-    @ExcelProperty(value = "瀹?cm)")
+    @ExcelProperty(value = "宽(cm)")
     private BigDecimal width;
 
     /**
-     * 楂?cm)
+     * 高(cm)
      */
-    @ExcelProperty(value = "楂?cm)")
+    @ExcelProperty(value = "高(cm)")
     private BigDecimal height;
 
     /**
-     * 业务字段说明
+     * 体积(m³)
      */
-    @ExcelProperty(value = "浣撶Н(cm鲁)")
+    @ExcelProperty(value = "体积(m³)")
     private BigDecimal volume;
 
     /**
-     * 姣涢噸(kg)
+     * 毛重(kg)
      */
-    @ExcelProperty(value = "姣涢噸(kg)")
+    @ExcelProperty(value = "毛重(kg)")
     private BigDecimal grossWeight;
 
     /**
-     * 鍑€閲?kg)
+     * 净重(kg)
      */
-    @ExcelProperty(value = "鍑€閲?kg)")
+    @ExcelProperty(value = "净重(kg)")
     private BigDecimal netWeight;
 
     /**
-     * 鎴愭湰浠?鍏?
+     * 成本价(元)
      */
-    @ExcelProperty(value = "鎴愭湰浠?鍏?")
+    @ExcelProperty(value = "成本价(元)")
     private BigDecimal costPrice;
 
     /**
-     * 业务字段说明
+     * 销售价(元)
      */
-    @ExcelProperty(value = "操作失败")
+    @ExcelProperty(value = "销售价(元)")
     private BigDecimal sellingPrice;
 }

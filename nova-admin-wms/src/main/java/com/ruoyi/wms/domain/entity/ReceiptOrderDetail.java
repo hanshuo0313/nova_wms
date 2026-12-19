@@ -5,7 +5,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 /**
- * 鍏ュ簱鍗曡鎯呭璞?wms_receipt_order_detail
+ * 入库单详情对象 wms_receipt_order_detail
  *
  * @author zcc
  * @date 2024-07-19
@@ -16,12 +16,12 @@ import lombok.EqualsAndHashCode;
 public class ReceiptOrderDetail extends BaseOrderDetail {
 
     /**
-     * 业务字段说明
+     * 仓库ID
      */
     private Long warehouseId;
 
     /**
-     * 业务字段说明
+     * 操作数量
      */
     private java.math.BigDecimal operatedQuantity;
 

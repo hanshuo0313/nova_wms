@@ -197,18 +197,23 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         item.item_name,
         item.item_image,
         item.item_model,
-        item.safety_stock,
+        itemWarehouse.safty_stock as safety_stock,
         category.category_name,
         merchant.merchant_name as supplier_name,
         warehouse.warehouse_name
         from wms_inventory inventory
         inner join wms_item_sku sku on inventory.sku_id=sku.id
         inner join wms_item item on sku.item_id=item.id
+        inner join wms_item_warehouse itemWarehouse on itemWarehouse.sku_id = inventory.sku_id and itemWarehouse.warehouse_id = inventory.warehouse_id
         left join wms_item_category category on category.id = item.item_category
         left join wms_merchant merchant on merchant.id = item.supplier_id
         left join wms_warehouse warehouse on warehouse.id = inventory.warehouse_id
         <where>
-            item.safety_stock is not null and item.safety_stock > 0
+            itemWarehouse.safty_stock is not null and itemWarehouse.safty_stock > 0
+            <if test="warehouseScopeIds != null and warehouseScopeIds.size() > 0">
+                and inventory.warehouse_id in
+                <foreach collection="warehouseScopeIds" item="scopeId" open="(" separator="," close=")">#{scopeId}</foreach>
+            </if>
             <if test="bo.warehouseId != null">
                 and inventory.warehouse_id = #{bo.warehouseId}
             </if>
@@ -220,7 +225,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             </if>
         </where>
         group by inventory.warehouse_id, inventory.sku_id
-        having sum(inventory.quantity) &lt; max(item.safety_stock)
+        having sum(inventory.quantity) &lt; max(itemWarehouse.safty_stock)
         order by item.item_code, warehouse.warehouse_name
     </select>
     <select id="selectSummaryPage" resultMap="inventoryVoMap">

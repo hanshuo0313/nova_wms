@@ -60,20 +60,26 @@ public class InventoryLocationBo extends BaseEntity {
     /**
      * 长(cm)
      */
+    @NotNull(message = "长不能为空", groups = { AddGroup.class, EditGroup.class })
+    @Positive(message = "长必须大于0", groups = { AddGroup.class, EditGroup.class })
     private java.math.BigDecimal length;
 
     /**
      * 宽(cm)
      */
+    @NotNull(message = "宽不能为空", groups = { AddGroup.class, EditGroup.class })
+    @Positive(message = "宽必须大于0", groups = { AddGroup.class, EditGroup.class })
     private java.math.BigDecimal width;
 
     /**
      * 高(cm)
      */
+    @NotNull(message = "高不能为空", groups = { AddGroup.class, EditGroup.class })
+    @Positive(message = "高必须大于0", groups = { AddGroup.class, EditGroup.class })
     private java.math.BigDecimal height;
 
     /**
-     * 容积(cm³)
+     * 容积(m³)
      */
     private java.math.BigDecimal volume;
 

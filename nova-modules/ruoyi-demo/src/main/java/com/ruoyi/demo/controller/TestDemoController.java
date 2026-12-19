@@ -101,7 +101,6 @@ public class TestDemoController extends BaseController {
      *
      * @param id 测试ID
      */
-    @SaCheckPermission("demo:demo:query")
     @GetMapping("/{id}")
     public R<TestDemoVo> getInfo(@NotNull(message = "主键不能为空")
                                  @PathVariable("id") Long id) {

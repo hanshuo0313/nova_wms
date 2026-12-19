@@ -1,0 +1,3 @@
+SET NAMES utf8mb4;
+INSERT INTO sys_menu (menu_id,menu_name,parent_id,order_num,path,component,query_param,is_frame,is_cache,menu_type,visible,status,perms,icon,create_by,create_time,remark) SELECT 2135,'一键生成采购单',2002,4,'',NULL,NULL,0,0,'F','1','1','wms:inventory:generatePurchase','#','admin',NOW(),'安全库存预警一键生成采购单' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE menu_id=2135);
+INSERT INTO sys_role_menu (role_id,menu_id) SELECT DISTINCT rm.role_id,2135 FROM sys_role_menu rm WHERE rm.menu_id IN (2001,2002,2003) AND NOT EXISTS (SELECT 1 FROM sys_role_menu x WHERE x.role_id=rm.role_id AND x.menu_id=2135);

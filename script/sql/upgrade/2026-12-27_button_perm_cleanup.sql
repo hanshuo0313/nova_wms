@@ -1,0 +1,18 @@
+SET NAMES utf8mb4;
+DELETE FROM sys_role_menu WHERE menu_id=2214;
+DELETE FROM sys_menu WHERE menu_id=2214;
+DELETE FROM sys_role_menu WHERE menu_id=2215;
+DELETE FROM sys_menu WHERE menu_id=2215;
+DELETE FROM sys_role_menu WHERE menu_id=2216;
+DELETE FROM sys_menu WHERE menu_id=2216;
+DELETE FROM sys_role_menu WHERE menu_id=2218;
+DELETE FROM sys_menu WHERE menu_id=2218;
+DELETE FROM sys_role_menu WHERE menu_id=2152;
+DELETE FROM sys_menu WHERE menu_id=2152;
+DELETE FROM sys_role_menu WHERE menu_id=2177;
+DELETE FROM sys_menu WHERE menu_id=2177;
+DELETE FROM sys_role_menu WHERE menu_id=2178;
+DELETE FROM sys_menu WHERE menu_id=2178;
+UPDATE sys_menu SET perms='wms:check:diffView' WHERE menu_id=2269;
+UPDATE sys_menu SET perms='system:user:assignRole' WHERE menu_id=2202;
+UPDATE sys_menu SET perms='wms:shipment:cancelDetail' WHERE menu_id=2295;

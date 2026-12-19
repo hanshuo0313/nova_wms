@@ -90,7 +90,6 @@ public class GlossaryController extends BaseController {
      *
      * @param id 主键
      */
-    @SaCheckPermission("wms:glossary:query")
     @GetMapping("/{id}")
     public R<GlossaryVo> getInfo(@NotNull(message = "主键不能为空")
                                      @PathVariable Long id) {

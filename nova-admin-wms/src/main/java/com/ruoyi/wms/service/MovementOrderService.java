@@ -255,19 +255,16 @@ public class MovementOrderService {
     }
 
     /**
-     * 业务字段说明
-     */
-    /**
-     * 业务字段说明
+     * 确认移库单：释放原锁定库存，按来源仓库可用库存生成出库/入库明细
      */
     @Transactional
     public void confirm(Long id) {
         MovementOrderVo vo = queryById(id);
         if (vo == null) {
-            throw new BaseException("绉诲簱鍗曚笉瀛樺湪");
+            throw new BaseException("移库单不存在");
         }
         if (ServiceConstants.MovementOrderStatus.FINISH.equals(vo.getOrderStatus())) {
-            throw new BaseException("绉诲簱鍗曞凡瀹屾垚");
+            throw new BaseException("移库单已完成");
         }
         MovementOrder orderDb = movementOrderMapper.selectById(id);
         if (orderDb == null) {
@@ -277,15 +274,15 @@ public class MovementOrderService {
         Long targetWarehouseId = orderDb.getTargetWarehouseId();
         List<MovementOrderDetailVo> details = vo.getDetails();
         if (CollUtil.isEmpty(details)) {
-            throw new BaseException("操作失败");
+            throw new BaseException("移库明细不能为空");
         }
-        // 业务处理说明
+        // 释放原锁定库存
         for (MovementOrderDetailVo detail : details) {
             if (detail.getInventoryId() != null) {
                 inventoryService.releaseLock(detail.getInventoryId(), detail.getQuantity());
             }
         }
-        // 业务处理说明
+        // 清理旧的分配明细
         movementOrderDetailMapper.delete(Wrappers.<MovementOrderDetail>lambdaQuery()
             .eq(MovementOrderDetail::getOrderId, id));
         BigDecimal total = BigDecimal.ZERO;
@@ -297,7 +294,7 @@ public class MovementOrderService {
                 List<InventoryService.Allocation> allocations =
                     inventoryService.allocate(sourceWarehouseId, detail.getSkuId(), allocatable);
                 for (InventoryService.Allocation allocation : allocations) {
-                    // 业务处理说明
+                    // 生成出库明细（锁定来源仓库库存）
                     MovementOrderDetail out = new MovementOrderDetail();
                     out.setOrderId(id);
                     out.setDirection(1);
@@ -310,7 +307,7 @@ public class MovementOrderService {
                     out.setOperatedQuantity(BigDecimal.ZERO);
                     out.setPutawayQuantity(BigDecimal.ZERO);
                     movementOrderDetailMapper.insert(out);
-                    // 业务处理说明
+                    // 生成入库明细
                     MovementOrderDetail in = new MovementOrderDetail();
                     in.setOrderId(id);
                     in.setDirection(2);
@@ -338,6 +335,31 @@ public class MovementOrderService {
     @Transactional
     public void pick(MovementOrderBo bo) {
         validateBeforeMove(bo);
+        // 拣选前释放确认配货时为移库出库明细锁定的库存；PAD 端只传明细ID/货位时从数据库明细补齐库存ID
+        if (bo.getId() != null && CollUtil.isNotEmpty(bo.getDetails())) {
+            List<MovementOrderDetail> outRows = movementOrderDetailMapper.selectList(
+                Wrappers.<MovementOrderDetail>lambdaQuery()
+                    .eq(MovementOrderDetail::getOrderId, bo.getId())
+                    .eq(MovementOrderDetail::getDirection, 1));
+            for (MovementOrderDetailBo detailBo : bo.getDetails()) {
+                MovementOrderDetail matched = null;
+                if (detailBo.getId() != null) {
+                    matched = outRows.stream().filter(d -> Objects.equals(d.getId(), detailBo.getId())).findFirst().orElse(null);
+                }
+                if (matched == null) {
+                    matched = outRows.stream()
+                        .filter(d -> Objects.equals(d.getSkuId(), detailBo.getSkuId())
+                            && Objects.equals(d.getStockCode(), detailBo.getStockCode()))
+                        .findFirst().orElse(null);
+                }
+                Long inventoryId = detailBo.getInventoryId() != null
+                    ? detailBo.getInventoryId()
+                    : (matched == null ? null : matched.getInventoryId());
+                if (inventoryId != null && detailBo.getQuantity() != null) {
+                    inventoryService.releaseLock(inventoryId, detailBo.getQuantity());
+                }
+            }
+        }
         MovementOrderBo shipmentBo = getShipmentBo(bo);
         inventoryService.subtract(shipmentBo.getDetails());
         inventoryHistoryService.saveInventoryHistory(shipmentBo, ServiceConstants.InventoryHistoryOrderType.MOVEMENT, false);
@@ -345,7 +367,7 @@ public class MovementOrderService {
     }
 
     /**
-     * 业务字段说明
+     * 上架：将已拣选库存入库到目标货位
      */
     @Transactional
     public void putaway(MovementOrderBo bo) {
@@ -361,7 +383,7 @@ public class MovementOrderService {
                 return operated.compareTo(plan) >= 0;
             });
             if (!allOutDone) {
-                throw new BaseException("操作失败");
+                throw new BaseException("存在未完成拣选的移库明细");
             }
         }
         MovementOrderBo receiptBo = getReceiptBo(bo);
@@ -377,7 +399,7 @@ public class MovementOrderService {
     }
 
     /**
-     * 业务字段说明
+     * 缺货处理：将未拣选数量记为库存差异
      */
     @Transactional
     public void shortage(Long orderId, Long detailId) {
@@ -386,7 +408,7 @@ public class MovementOrderService {
         BigDecimal operated = detail.getOperatedQuantity() == null ? BigDecimal.ZERO : detail.getOperatedQuantity();
         BigDecimal shortQty = detail.getQuantity().subtract(operated);
         detail.setOperatedQuantity(detail.getQuantity());
-        // 业务处理说明
+        // 缺货数量不再上架
         detail.setPutawayQuantity(detail.getQuantity());
         movementOrderDetailMapper.updateById(detail);
         if (shortQty.signum() > 0) {
@@ -394,7 +416,7 @@ public class MovementOrderService {
             inventoryService.lockLocation(detail.getSourceWarehouseId(), detail.getSkuId(), detail.getStockCode());
             stockDiffService.create(3, orderId, order == null ? null : order.getOrderNo(),
                 detail.getSkuId(), detail.getStockCode(), shortQty);
-            // 业务处理说明
+            // 同步更新对应的入库明细上架数量
             List<MovementOrderDetail> inRows = movementOrderDetailMapper.selectList(
                 Wrappers.<MovementOrderDetail>lambdaQuery()
                     .eq(MovementOrderDetail::getOrderId, orderId)

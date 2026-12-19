@@ -71,7 +71,7 @@ public class InventoryController extends BaseController {
     /**
      * 确认导入初始库存
      */
-    @SaCheckPermission("wms:inventory:all")
+    @SaCheckPermission("wms:inventory:import")
     @Log(title = "初始库存导入", businessType = BusinessType.INSERT)
     @PostMapping("/import/confirm")
     public R<Integer> importConfirm(@RequestBody List<java.util.Map<String, Object>> rows) {

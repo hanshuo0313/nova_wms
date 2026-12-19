@@ -72,7 +72,7 @@ public class MovementOrderController extends BaseController {
     /**
      * 新增移库单
      */
-    @SaCheckPermission("wms:movement:all")
+    @SaCheckPermission("wms:movement:add")
     @Log(title = "移库单", businessType = BusinessType.INSERT)
     @RepeatSubmit()
     @PostMapping()
@@ -87,7 +87,7 @@ public class MovementOrderController extends BaseController {
     /**
      * 修改移库单
      */
-    @SaCheckPermission("wms:movement:all")
+    @SaCheckPermission("wms:movement:edit")
     @Log(title = "移库单", businessType = BusinessType.UPDATE)
     @RepeatSubmit()
     @PutMapping()
@@ -99,7 +99,7 @@ public class MovementOrderController extends BaseController {
     /**
      * 移库
      */
-    @SaCheckPermission("wms:movement:all")
+    @SaCheckPermission("wms:movement:confirm")
     @Log(title = "移库单", businessType = BusinessType.UPDATE)
     @RepeatSubmit()
     /**
@@ -123,7 +123,7 @@ public class MovementOrderController extends BaseController {
      *
      * @param id 主键
      */
-    @SaCheckPermission("wms:movement:all")
+    @SaCheckPermission("wms:movement:remove")
     @Log(title = "移库单", businessType = BusinessType.DELETE)
     @DeleteMapping("/{id}")
     public R<Void> remove(@NotNull(message = "主键不能为空")

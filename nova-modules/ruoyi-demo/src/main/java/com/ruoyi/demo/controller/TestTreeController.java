@@ -63,7 +63,6 @@ public class TestTreeController extends BaseController {
      *
      * @param id 测试树ID
      */
-    @SaCheckPermission("demo:tree:query")
     @GetMapping("/{id}")
     public R<TestTreeVo> getInfo(@NotNull(message = "主键不能为空")
                                  @PathVariable("id") Long id) {

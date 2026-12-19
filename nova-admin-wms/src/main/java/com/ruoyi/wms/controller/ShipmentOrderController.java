@@ -78,7 +78,7 @@ public class ShipmentOrderController extends BaseController {
     /**
      * 新增出库单
      */
-    @SaCheckPermission("wms:shipment:all")
+    @SaCheckPermission("wms:shipment:add")
     @Log(title = "出库单", businessType = BusinessType.INSERT)
     @RepeatSubmit()
     @PostMapping()
@@ -98,7 +98,7 @@ public class ShipmentOrderController extends BaseController {
     /**
      * 修改出库单
      */
-    @SaCheckPermission("wms:shipment:all")
+    @SaCheckPermission("wms:shipment:edit")
     @Log(title = "出库单", businessType = BusinessType.UPDATE)
     @RepeatSubmit()
     @PutMapping()
@@ -122,7 +122,7 @@ public class ShipmentOrderController extends BaseController {
     /**
      * 确认出库单：开始配货并锁定库存
      */
-    @SaCheckPermission("wms:shipment:edit")
+    @SaCheckPermission("wms:shipment:confirm")
     @Log(title = "Shipment", businessType = BusinessType.UPDATE)
     @PostMapping("/confirm/{id}")
     public R<Void> confirm(@PathVariable Long id) {
@@ -133,7 +133,7 @@ public class ShipmentOrderController extends BaseController {
     /**
      * 取消出库单：释放锁定库存
      */
-    @SaCheckPermission("wms:shipment:edit")
+    @SaCheckPermission("wms:shipment:cancel")
     @Log(title = "Shipment", businessType = BusinessType.UPDATE)
     @PostMapping("/cancel/{id}")
     public R<Void> cancel(@PathVariable Long id) {
@@ -146,7 +146,7 @@ public class ShipmentOrderController extends BaseController {
      *
      * @param id 主键
      */
-    @SaCheckPermission("wms:shipment:all")
+    @SaCheckPermission("wms:shipment:remove")
     @Log(title = "出库单", businessType = BusinessType.DELETE)
     @DeleteMapping("/{id}")
     public R<Void> remove(@NotNull(message = "主键不能为空")

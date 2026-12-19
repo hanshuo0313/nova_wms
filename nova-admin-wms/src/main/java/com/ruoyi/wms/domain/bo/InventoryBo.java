@@ -13,7 +13,7 @@ import lombok.EqualsAndHashCode;
 import java.math.BigDecimal;
 
 /**
- * 业务字段说明
+ * 库存信息业务对象
  *
  * @author zcc
  * @date 2024-07-19
@@ -27,44 +27,44 @@ public class InventoryBo extends BaseEntity {
     /**
      *
      */
-    @NotNull(message = "操作失败", groups = { EditGroup.class })
+    @NotNull(message = "ID不能为空", groups = { EditGroup.class })
     private Long id;
 
     /**
-     * 瑙勬牸ID
+     * 规格ID
      */
-    @NotNull(message = "操作失败", groups = { AddGroup.class, EditGroup.class })
+    @NotNull(message = "规格ID不能为空", groups = { AddGroup.class, EditGroup.class })
     private Long skuId;
 
     private Long purchaseOrderId;
 
     /**
-     * 业务字段说明
+     * 仓库ID
      */
-    @NotNull(message = "操作失败", groups = { AddGroup.class, EditGroup.class })
+    @NotNull(message = "仓库ID不能为空", groups = { AddGroup.class, EditGroup.class })
     private Long warehouseId;
 
     /**
-     * 搴撳瓨
+     * 库存
      */
-    @NotNull(message = "操作失败", groups = { AddGroup.class, EditGroup.class })
+    @NotNull(message = "库存数量不能为空", groups = { AddGroup.class, EditGroup.class })
     private BigDecimal quantity;
 
     /**
-     * 业务字段说明
+     * 库位编码
      */
-    @NotNull(message = "操作失败", groups = { AddGroup.class, EditGroup.class })
+    @NotNull(message = "库位编码不能为空", groups = { AddGroup.class, EditGroup.class })
     private String stockCode;
 
     private String batchNo;
 
     /**
-     * 澶囨敞
+     * 备注
      */
     private String remark;
 
     /**
-     * 鏈€灏忔暟閲?
+     * 最小数量
      */
     private BigDecimal minQuantity;
 
@@ -77,27 +77,27 @@ public class InventoryBo extends BaseEntity {
     private String unit;
 
     /**
-     * 渚涘簲鍟咺D
+     * 供应商ID
      */
     private Long supplierId;
 
     /**
-     * 绛夌骇
+     * 等级
      */
     private String itemLevel;
 
     /**
-     * 鍨嬪彿
+     * 型号
      */
     private String itemModel;
 
     /**
-     * 浠呮煡璇綆浜庡畨鍏ㄥ簱瀛樻按浣嶇殑搴撳瓨
+     * 仅查询低于安全库存水位的库存
      */
     private Boolean belowSafetyStock;
 
     /**
-     * 业务字段说明
+     * 最小移动次数
      */
     private Integer minMoveCount;
 }

@@ -1,0 +1,11 @@
+SET NAMES utf8mb4;
+INSERT INTO sys_role_menu (role_id,menu_id) SELECT DISTINCT rm.role_id,2114 FROM sys_role_menu rm WHERE rm.menu_id=2101 AND NOT EXISTS (SELECT 1 FROM sys_role_menu x WHERE x.role_id=rm.role_id AND x.menu_id=2114);
+INSERT INTO sys_role_menu (role_id,menu_id) SELECT DISTINCT rm.role_id,2117 FROM sys_role_menu rm WHERE rm.menu_id=2103 AND NOT EXISTS (SELECT 1 FROM sys_role_menu x WHERE x.role_id=rm.role_id AND x.menu_id=2117);
+INSERT INTO sys_role_menu (role_id,menu_id) SELECT DISTINCT rm.role_id,2120 FROM sys_role_menu rm WHERE rm.menu_id=2105 AND NOT EXISTS (SELECT 1 FROM sys_role_menu x WHERE x.role_id=rm.role_id AND x.menu_id=2120);
+INSERT INTO sys_role_menu (role_id,menu_id) SELECT DISTINCT rm.role_id,2017 FROM sys_role_menu rm WHERE rm.menu_id=2011 AND NOT EXISTS (SELECT 1 FROM sys_role_menu x WHERE x.role_id=rm.role_id AND x.menu_id=2017);
+INSERT INTO sys_role_menu (role_id,menu_id) SELECT DISTINCT rm.role_id,1059 FROM sys_role_menu rm WHERE rm.menu_id=115 AND NOT EXISTS (SELECT 1 FROM sys_role_menu x WHERE x.role_id=rm.role_id AND x.menu_id=1059);
+INSERT INTO sys_role_menu (role_id,menu_id) SELECT DISTINCT rm.role_id,1056 FROM sys_role_menu rm WHERE rm.menu_id=115 AND NOT EXISTS (SELECT 1 FROM sys_role_menu x WHERE x.role_id=rm.role_id AND x.menu_id=1056);
+INSERT INTO sys_role_menu (role_id,menu_id) SELECT DISTINCT rm.role_id,1057 FROM sys_role_menu rm WHERE rm.menu_id=115 AND NOT EXISTS (SELECT 1 FROM sys_role_menu x WHERE x.role_id=rm.role_id AND x.menu_id=1057);
+INSERT INTO sys_role_menu (role_id,menu_id) SELECT DISTINCT rm.role_id,1060 FROM sys_role_menu rm WHERE rm.menu_id=115 AND NOT EXISTS (SELECT 1 FROM sys_role_menu x WHERE x.role_id=rm.role_id AND x.menu_id=1060);
+INSERT INTO sys_role_menu (role_id,menu_id) SELECT DISTINCT rm.role_id,1040 FROM sys_role_menu rm WHERE rm.menu_id=500 AND NOT EXISTS (SELECT 1 FROM sys_role_menu x WHERE x.role_id=rm.role_id AND x.menu_id=1040);
+INSERT INTO sys_role_menu (role_id,menu_id) SELECT DISTINCT rm.role_id,1062 FROM sys_role_menu rm WHERE rm.menu_id=118 AND NOT EXISTS (SELECT 1 FROM sys_role_menu x WHERE x.role_id=rm.role_id AND x.menu_id=1062);

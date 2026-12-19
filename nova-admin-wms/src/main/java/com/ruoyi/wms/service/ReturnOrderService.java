@@ -246,7 +246,7 @@ public class ReturnOrderService {
     private void createReturnShipment(Long returnOrderId) {
         ReturnOrderVo order = queryById(returnOrderId);
         ShipmentOrderBo shipmentBo = new ShipmentOrderBo();
-        shipmentBo.setOrderNo("TH" + order.getOrderNo());
+        shipmentBo.setOrderNo(shipmentOrderService.generateOrderNo());
         shipmentBo.setOrderStatus(ServiceConstants.ShipmentOrderStatus.DRAFT);
         shipmentBo.setOptType(4L);
         shipmentBo.setShipmentType(ServiceConstants.ShipmentType.RETURN);

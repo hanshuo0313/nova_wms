@@ -73,7 +73,7 @@ public class WarehouseController extends BaseController {
     /**
      * 新增仓库
      */
-    @SaCheckPermission("wms:warehouse:edit")
+    @SaCheckPermission("wms:warehouse:add")
     @Log(title = "仓库", businessType = BusinessType.INSERT)
     @RepeatSubmit()
     @PostMapping()
@@ -99,7 +99,7 @@ public class WarehouseController extends BaseController {
      *
      * @param id 主键
      */
-    @SaCheckPermission("wms:warehouse:edit")
+    @SaCheckPermission("wms:warehouse:remove")
     @Log(title = "仓库", businessType = BusinessType.DELETE)
     @DeleteMapping("/{id}")
     public R<Void> remove(@NotNull(message = "主键不能为空")

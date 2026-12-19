@@ -76,15 +76,18 @@ public class SysLogininforController extends BaseController {
         return R.ok();
     }
 
-    @SaCheckPermission("monitor:logininfor:unlock")
-    @Log(title = "账户解锁", businessType = BusinessType.OTHER)
-    @GetMapping("/unlock/{userName}")
-    public R<Void> unlock(@PathVariable("userName") String userName) {
-        String loginName = CacheConstants.PWD_ERR_CNT_KEY + userName;
-        if (RedisUtils.hasKey(loginName)) {
-            RedisUtils.deleteObject(loginName);
-        }
-        return R.ok();
-    }
+    /*
+     * 登录日志用户解锁按钮功能已取消，接口同步停用
+     * @SaCheckPermission("monitor:logininfor:unlock")
+     * @Log(title = "账户解锁", businessType = BusinessType.OTHER)
+     * @GetMapping("/unlock/{userName}")
+     * public R<Void> unlock(@PathVariable("userName") String userName) {
+     *     String loginName = CacheConstants.PWD_ERR_CNT_KEY + userName;
+     *     if (RedisUtils.hasKey(loginName)) {
+     *         RedisUtils.deleteObject(loginName);
+     *     }
+     *     return R.ok();
+     * }
+     */
 
 }
